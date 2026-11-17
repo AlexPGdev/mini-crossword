@@ -686,6 +686,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                     if (enabled && (isPreviousEnabled || isNextEnabled)) {
                         setDirection(isNextEnabled ? 1 : -1);
                         router.push(`/mini-crossword?crossword=${isNextEnabled ? nextCrossword : previousCrossword}`, { scroll: false });
+                        setShowFinishedBanner(false);
                         setPreviousRipple(false);
                         setNextRipple(false);
                     }
