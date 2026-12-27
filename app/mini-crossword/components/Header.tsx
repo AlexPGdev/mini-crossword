@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { LoginModal } from "./LoginModal";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 interface HeaderProps {
     onLogin: (token: string) => void;

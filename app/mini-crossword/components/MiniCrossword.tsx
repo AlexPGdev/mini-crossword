@@ -1,7 +1,7 @@
 "use client";
 
 import { Crossword } from "@/app/types/Crossword";
-import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, HomeIcon, MoveLeft, MoveRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, HomeIcon, MoveLeft, MoveRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
