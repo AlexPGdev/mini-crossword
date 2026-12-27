@@ -40,3 +40,15 @@ model Progress {
 
   @@unique([userId, puzzleId])
 }
+
+model Definition {
+  id           String   @id @default(cuid())
+  targetWord   String
+  sentence     String
+  definition   String
+  partOfSpeech String
+  isWordplay   Boolean
+  createdAt    DateTime @default(now())
+
+  @@unique([targetWord, sentence])
+}

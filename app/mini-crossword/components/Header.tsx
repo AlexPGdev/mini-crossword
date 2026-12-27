@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { LoginModal } from "./LoginModal";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface HeaderProps {
     onLogin: (token: string) => void;
@@ -26,6 +26,7 @@ export function Header({ onLogin }: HeaderProps) {
                     onClick={() => { setLoginOpen(true) }}
                 >
                     <span className="p-1.5 px-2 sm:p-2 sm:px-4 text-sm sm:text-base">Login</span>
+
                 </button>
             </div>
         </div>

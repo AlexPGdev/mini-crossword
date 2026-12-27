@@ -1,7 +1,7 @@
 "use client";
 
 import { Crossword } from "@/app/types/Crossword";
-import { ChevronLeft, ChevronRight, HomeIcon, MoveLeft, MoveRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, HomeIcon, MoveLeft, MoveRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -16,6 +16,12 @@ interface MiniCrosswordProps {
     onHomeClick: () => void;
     allPuzzleIds: string[];
     userId: string | null;
+}
+
+interface DefinitionResult {
+    definition: string;
+    partOfSpeech: string;
+    isWordplay: boolean;
 }
 
 function formatMmSs(totalSeconds: number) {
@@ -39,6 +45,14 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
     const [correctLetters, setCorrectLetters] = useState<Set<string>>(new Set());
     const [incorrectLetters, setIncorrectLetters] = useState<Set<string>>(new Set());
     const [isSolved, setIsSolved] = useState<boolean>(false);
+    const [definitionFor, setDefinitionFor] = useState<{
+        puzzleId: string;
+        clueKey: string;
+        answer: string;
+        result?: DefinitionResult;
+        loading: boolean;
+        error?: string;
+    } | null>(null);
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     const isSolvedRef = useRef(false);
     const [formatedTitle, setFormatedTitle] = useState<string>("");
@@ -99,6 +113,87 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
     const checkGridCountRef = useRef(0);
     const revealedLetterCountRef = useRef(0);
 
+    async function showDefinition(clueKey: string, answer: string, clue: string) {
+        if (definitionFor?.puzzleId === currentCrossword.puzzleId && definitionFor.clueKey === clueKey) {
+            setDefinitionFor(null);
+            return;
+        }
+
+        const puzzleId = currentCrossword.puzzleId;
+        setDefinitionFor({
+            puzzleId,
+            clueKey,
+            answer,
+            loading: true,
+        });
+
+        try {
+            const res = await fetch('/api/define', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    sentence: clue,
+                    targetWord: answer,
+                }),
+            });
+
+            if (!res.ok) {
+                throw new Error('Unable to load the definition.');
+            }
+
+            const data: DefinitionResult = await res.json();
+            setDefinitionFor((current) => {
+                if (current?.puzzleId !== puzzleId || current.clueKey !== clueKey) {
+                    return current;
+                }
+
+                return {
+                    ...current,
+                    result: data,
+                    loading: false,
+                };
+            });
+        } catch (error) {
+            setDefinitionFor((current) => {
+                if (current?.puzzleId !== puzzleId || current.clueKey !== clueKey) {
+                    return current;
+                }
+
+                return {
+                    ...current,
+                    loading: false,
+                    error: error instanceof Error ? error.message : 'Unable to load the definition.',
+                };
+            });
+        }
+    }
+
+    async function preloadDefinitions(clues: Crossword["clues"]) {
+        const definitions = [
+            ...clues.across,
+            ...clues.down,
+        ].map(({ answer, clue }) => ({
+            sentence: clue,
+            targetWord: answer,
+        }));
+
+        if (definitions.length === 0) return;
+
+        try {
+            const res = await fetch('/api/define', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ definitions }),
+            });
+
+            if (!res.ok) {
+                throw new Error('Unable to preload crossword definitions.');
+            }
+        } catch (error) {
+            console.error('Failed to preload crossword definitions:', error);
+        }
+    }
+
     useEffect(() => {
         if (!crosswordId || allPuzzleIds.length === 0) return;
 
@@ -115,6 +210,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                 ...puzzle,
                 puzzleId: puzzle.id
             });
+            void preloadDefinitions(puzzle.clues);
             // puzzle.timer is in seconds; store accumulated time in milliseconds
             accumulatedTimeRef.current = puzzle.timer * 1000;
             startTimeRef.current = Date.now();
@@ -1468,12 +1564,75 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                     {(currentCrossword && currentCrossword.clues.across && currentCrossword.clues.across.length > 0) ? (
                                         currentCrossword.clues.across.map((item, index) => {
                                             const clueKey = `${item.row}-${item.col}-${item.number}`;
+                                            const definitionKey = `${clueKey}-across`;
                                             const isComplete = completedClues.across.has(clueKey);
+                                            const isDefinitionOpen = definitionFor?.puzzleId === currentCrossword.puzzleId && definitionFor.clueKey === definitionKey;
                                             return (
                                                 <div onClick={() => handleClueClick(item.row, item.col, "row")} key={index} className="relative min-w-0">
-                                                    <p className={`relative z-10 text-xs sm:text-sm text-zinc-300 p-1 px-2 transition-opacity break-words hyphens-auto ${isComplete ? 'opacity-45' : 'opacity-100'}`} key={index}><span className="font-bold">{item.number}.</span> {item.clue}</p>
+                                                    <p className={`relative z-10 text-xs sm:text-sm text-zinc-300 p-1 px-2 transition-opacity break-words hyphens-auto ${isComplete ? 'opacity-45' : 'opacity-100'}`} key={index}>
+                                                        <span className="font-bold">{item.number}.</span> 
+                                                        {item.clue}
+                                                        <br></br>
+                                                        
+                                                    </p>
+                                                    {isSolved && (
+                                                        <button
+                                                            type="button"
+                                                            className="relative z-10 ml-2 mt-0 mb-1 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 shadow-sm transition-all hover:border-emerald-400/50 hover:bg-emerald-500/20 active:scale-95"
+                                                            onClick={(event) => {
+                                                                event.stopPropagation();
+                                                                showDefinition(definitionKey, item.answer, item.clue);
+                                                            }}
+                                                            aria-label={`Show definition for ${item.answer}`}
+                                                            aria-expanded={isDefinitionOpen}
+                                                        >
+                                                            <span className="uppercase tracking-wide">{item.answer}</span>
+                                                            <span className="text-emerald-300/60">Definition</span>
+                                                            <motion.span
+                                                                className="flex"
+                                                                animate={{ rotate: isDefinitionOpen ? 90 : 0 }}
+                                                                transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                            >
+                                                                <ChevronRight size={14} />
+                                                            </motion.span>
+                                                        </button>
+                                                    )}
+                                                    <AnimatePresence initial={false}>
+                                                        {isSolved && isDefinitionOpen && (
+                                                            <motion.div
+                                                                className="relative z-10 ml-2 mt-2 overflow-hidden"
+                                                                initial={{ height: 0, opacity: 0 }}
+                                                                animate={{ height: "auto", opacity: 1 }}
+                                                                exit={{ height: 0, opacity: 0 }}
+                                                                transition={{ duration: 0.25, ease: "easeInOut" }}
+                                                            >
+                                                                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100/90">
+                                                                    {definitionFor.loading ? (
+                                                                        <span className="text-emerald-300/70">Loading definition...</span>
+                                                                    ) : definitionFor.error ? (
+                                                                        <span className="text-red-300">{definitionFor.error}</span>
+                                                                    ) : definitionFor.result ? (
+                                                                        <>
+                                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                                <span className="font-semibold uppercase text-emerald-300">{definitionFor.answer}</span>
+                                                                                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-emerald-300/70">
+                                                                                    {definitionFor.result.partOfSpeech}
+                                                                                </span>
+                                                                                {definitionFor.result.isWordplay && (
+                                                                                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-amber-300/80">
+                                                                                        Wordplay
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            <p className="mt-1">{definitionFor.result.definition}</p>
+                                                                        </>
+                                                                    ) : null}
+                                                                </div>
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
                                                     <AnimatePresence mode="wait">
-                                                        {item === currentClue && (
+                                                        {!isSolved && item === currentClue && (
                                                             <motion.div
                                                                 className="absolute inset-0 rounded-2xl shadow-inner shadow-zinc-200/30 bg-zinc-600"
                                                                 initial={{ opacity: 0, width: 0 }}
@@ -1490,17 +1649,79 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                         <Skeleton count={5} width={150} height={20} className="mt-2" baseColor="#27272a" highlightColor="#3c3e3e" borderRadius={"0.5rem"} />
                                     )}
                                 </div>
-                                <div className="flex flex-col min-w-0">
+                                <motion.div
+                                    layout="position"
+                                    transition={{ duration: 0.25, ease: "easeInOut" }}
+                                    className="flex flex-col min-w-0"
+                                >
                                     <p className="text-sm uppercase font-bold text-zinc-300 shrink-0 mb-1">Down</p>
                                     {(currentCrossword && currentCrossword.clues.down && currentCrossword.clues.down.length > 0) ? (
                                         currentCrossword.clues.down.map((item, index) => {
                                             const clueKey = `${item.row}-${item.col}-${item.number}`;
+                                            const definitionKey = `${clueKey}-down`;
                                             const isComplete = completedClues.down.has(clueKey);
+                                            const isDefinitionOpen = definitionFor?.puzzleId === currentCrossword.puzzleId && definitionFor.clueKey === definitionKey;
                                             return (
                                                 <div onClick={() => handleClueClick(item.row, item.col, "column")} key={index} className="relative min-w-0">
                                                     <p className={`relative z-10 text-xs sm:text-sm text-zinc-300 p-1 px-2 transition-opacity break-words hyphens-auto ${isComplete ? 'opacity-45' : 'opacity-100'}`} key={index}><span className="font-bold">{item.number}.</span> {item.clue}</p>
+                                                    {isSolved && (
+                                                        <button
+                                                            type="button"
+                                                            className="relative z-10 ml-2 mt-0 mb-1 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 shadow-sm transition-all hover:border-emerald-400/50 hover:bg-emerald-500/20 active:scale-95"
+                                                            onClick={(event) => {
+                                                                event.stopPropagation();
+                                                                showDefinition(definitionKey, item.answer, item.clue);
+                                                            }}
+                                                            aria-label={`Show definition for ${item.answer}`}
+                                                            aria-expanded={isDefinitionOpen}
+                                                        >
+                                                            <span className="uppercase tracking-wide">{item.answer}</span>
+                                                            <span className="text-emerald-300/60">Definition</span>
+                                                            <motion.span
+                                                                className="flex"
+                                                                animate={{ rotate: isDefinitionOpen ? 90 : 0 }}
+                                                                transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                            >
+                                                                <ChevronRight size={14} />
+                                                            </motion.span>
+                                                        </button>
+                                                    )}
+                                                    <AnimatePresence initial={false}>
+                                                        {isSolved && isDefinitionOpen && (
+                                                            <motion.div
+                                                                className="relative z-10 ml-2 mt-2 overflow-hidden"
+                                                                initial={{ height: 0, opacity: 0 }}
+                                                                animate={{ height: "auto", opacity: 1 }}
+                                                                exit={{ height: 0, opacity: 0 }}
+                                                                transition={{ duration: 0.25, ease: "easeInOut" }}
+                                                            >
+                                                                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100/90">
+                                                                    {definitionFor.loading ? (
+                                                                        <span className="text-emerald-300/70">Loading definition...</span>
+                                                                    ) : definitionFor.error ? (
+                                                                        <span className="text-red-300">{definitionFor.error}</span>
+                                                                    ) : definitionFor.result ? (
+                                                                        <>
+                                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                                <span className="font-semibold uppercase text-emerald-300">{definitionFor.answer}</span>
+                                                                                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-emerald-300/70">
+                                                                                    {definitionFor.result.partOfSpeech}
+                                                                                </span>
+                                                                                {definitionFor.result.isWordplay && (
+                                                                                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-amber-300/80">
+                                                                                        Wordplay
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            <p className="mt-1">{definitionFor.result.definition}</p>
+                                                                        </>
+                                                                    ) : null}
+                                                                </div>
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
                                                     <AnimatePresence mode="wait">
-                                                        {item === currentClue && (
+                                                        {!isSolved && item === currentClue && (
                                                             <motion.div
                                                                 className="absolute inset-0 rounded-2xl shadow-inner shadow-zinc-200/30 bg-zinc-600"
                                                                 initial={{ opacity: 0, width: 0 }}
@@ -1516,7 +1737,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                     ) : (
                                         <Skeleton count={5} width={150} height={20} className="mt-2" baseColor="#27272a" highlightColor="#3c3e3e" borderRadius={"0.5rem"} />
                                     )}
-                                </div>
+                                </motion.div>
                             </div>
                             <div className="flex flex-col gap-2 sm:gap-x-8 lg:gap-x-10 sm:pb-6 select-none text-left min-w-0">
                                 <p className="text-sm uppercase font-bold text-zinc-300">Assist</p>

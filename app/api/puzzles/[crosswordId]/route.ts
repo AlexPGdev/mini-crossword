@@ -82,6 +82,7 @@ export async function GET(
     isCompleted: progress?.isCompleted || false,
     checkGridCount: progress?.checkGridCount || 0,
     revealedLetterCount: progress?.revealedLetterCount || 0,
+    
   });
 
 }

@@ -13,7 +13,7 @@ export const ProgressBar = memo(function ProgressBar({ streaks }: ProgressBarPro
     const total = streaks.length
     
     const completed = streaks.filter((streak: any) => streak.isSolved).length
-    const completedToday =streaks.filter((streak: any) => streak.isSolved && (new Date(streak.updatedAt).getDate() === new Date().getDate() && new Date(streak.updatedAt).getMonth() === new Date().getMonth() && new Date(streak.updatedAt).getFullYear() === new Date().getFullYear())).length
+    const completedToday = streaks.filter((streak: any) => streak.isSolved && (new Date(streak.updatedAt).getDate() === new Date().getDate() && new Date(streak.updatedAt).getMonth() === new Date().getMonth() && new Date(streak.updatedAt).getFullYear() === new Date().getFullYear())).length
 
     const completedSegmentRef = useRef<HTMLDivElement>(null)
     const completedTodaySegmentRef = useRef<HTMLDivElement>(null)

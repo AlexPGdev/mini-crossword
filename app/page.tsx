@@ -1,5 +1,5 @@
+export default async function Home() {
 
-export default function Home() {
   return (
     <div className='p-10 justify-center items-center flex flex-col gap-y-10'>
         <img src='/peepoHey.gif' className='w-32 h-32' />
