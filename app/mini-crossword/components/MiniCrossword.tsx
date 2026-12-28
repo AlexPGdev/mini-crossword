@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { SettingsModal } from "./SettingsModal";
 import { useSettings } from "../hooks/useSettings";
 import { usePuzzles } from "../hooks/usePuzzles";
+import { isBlockedCell, isEmojiCell } from "@/app/lib/crossword";
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
@@ -378,11 +379,10 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                     e.preventDefault();
                     removeIncorrectLetters();
                 } else {
-                    setGrid(prev => {
-                        const newGrid = prev.map(r => [...r]);
-                        newGrid[row] && (newGrid[row][col] = null);
-                        return newGrid;
-                    });
+                    const newGrid = gridRef.current.map(r => [...r]);
+                    newGrid[row] && (newGrid[row][col] = null);
+                    gridRef.current = newGrid;
+                    setGrid(newGrid);
 
                     setCorrectLetters(prev => {
                         const newSet = new Set(prev);
@@ -456,13 +456,15 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                 const getFirstEmptyInClue = (clue: any) => {
                     const size = crossword.size;
                     if (clue.type === 'across') {
-                        for (let c = clue.col; c < size && crossword.grid[clue.row]?.[c] !== '#'; c++) {
+                        for (let c = clue.col; c < size && crossword.grid[clue.row]?.[c] !== "#"; c++) {
+                            if (isEmojiCell(crossword.grid[clue.row]?.[c] || "")) continue;
                             if (gridRef.current[clue.row]?.[c] === null) {
                                 return { row: clue.row, col: c };
                             }
                         }
                     } else {
-                        for (let r = clue.row; r < size && crossword.grid[r]?.[clue.col] !== '#'; r++) {
+                        for (let r = clue.row; r < size && crossword.grid[r]?.[clue.col] !== "#"; r++) {
+                            if (isEmojiCell(crossword.grid[r]?.[clue.col] || "")) continue;
                             if (gridRef.current[r]?.[clue.col] === null) {
                                 return { row: r, col: clue.col };
                             }
@@ -638,11 +640,10 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
             if (isSolvedRef.current) return;
 
             if(!e.ctrlKey) {
-                setGrid(prev => {
-                    const newGrid = prev.map(r => [...r]);
-                    newGrid[row] && (newGrid[row][col] = key);
-                    return newGrid;
-                });
+                const newGrid = gridRef.current.map(r => [...r]);
+                newGrid[row] && (newGrid[row][col] = key);
+                gridRef.current = newGrid;
+                setGrid(newGrid);
     
                 setCorrectLetters(prev => {
                     const newSet = new Set(prev);
@@ -739,8 +740,11 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
         userGrid.forEach((row, r) => {
             row.forEach((cell, c) => {
                 const key = keyOf(r, c);
+                const solutionCell = solution?.[r]?.[c] || "";
 
-                if (cell === solution?.[r]?.[c]) {
+                if (isBlockedCell(solutionCell)) {
+                    return;
+                } else if (cell === solutionCell) {
                     newCorrect.add(key);
                 } else if (cell !== null) {
                     newIncorrect.add(key);
@@ -811,7 +815,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         let letter = solution?.[selectedTileRef?.current?.row || 0]?.[selectedTileRef?.current?.col || 0];
 
-        if (letter === "#") return;
+        if (isBlockedCell(letter || "")) return;
 
         setRevealedLetterCount(prev => prev + 1);
 
@@ -851,7 +855,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
             if (!Number.isFinite(r) || !Number.isFinite(c)) return;
             if (!nextGrid[r]) return;
-            if (nextGrid[r][c] === "#") return;
+            if (isBlockedCell(nextGrid[r][c] || "")) return;
 
             nextGrid[r][c] = null;
         });
@@ -904,11 +908,13 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
             // Get all cells in the current clue
             const clueCells: { row: number; col: number }[] = [];
             if (currentClue.type === 'across') {
-                for (let c = currentClue.col; c < size && crossword.grid[currentClue.row]?.[c] !== '#'; c++) {
+                for (let c = currentClue.col; c < size && crossword.grid[currentClue.row]?.[c] !== "#"; c++) {
+                    if (isEmojiCell(crossword.grid[currentClue.row]?.[c] || "")) continue;
                     clueCells.push({ row: currentClue.row, col: c });
                 }
             } else {
-                for (let r = currentClue.row; r < size && crossword.grid[r]?.[currentClue.col] !== '#'; r++) {
+                for (let r = currentClue.row; r < size && crossword.grid[r]?.[currentClue.col] !== "#"; r++) {
+                    if (isEmojiCell(crossword.grid[r]?.[currentClue.col] || "")) continue;
                     clueCells.push({ row: r, col: currentClue.col });
                 }
             }
@@ -972,13 +978,15 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
         // Helper function to find first empty cell in a clue
         const getFirstEmptyInClue = (clue: Crossword['clues']['across'][number] & { type: 'across' | 'down' }) => {
             if (clue.type === 'across') {
-                for (let c = clue.col; c < size && crossword.grid[clue.row]?.[c] !== '#'; c++) {
+                for (let c = clue.col; c < size && crossword.grid[clue.row]?.[c] !== "#"; c++) {
+                    if (isEmojiCell(crossword.grid[clue.row]?.[c] || "")) continue;
                     if (gridRef.current[clue.row]?.[c] === null) {
                         return { row: clue.row, col: c };
                     }
                 }
             } else {
-                for (let r = clue.row; r < size && crossword.grid[r]?.[clue.col] !== '#'; r++) {
+                for (let r = clue.row; r < size && crossword.grid[r]?.[clue.col] !== "#"; r++) {
+                    if (isEmojiCell(crossword.grid[r]?.[clue.col] || "")) continue;
                     if (gridRef.current[r]?.[clue.col] === null) {
                         return { row: r, col: clue.col };
                     }
@@ -1017,7 +1025,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         if (mode === "row") {
             for (let c = col + 1; c < size; c++) {
-                if (crossword.grid[row]?.[c] !== "#") {
+                if (crossword.grid[row]?.[c] !== "#" && !isEmojiCell(crossword.grid[row]?.[c] || "")) {
                     return { row, col: c };
                 }
             }
@@ -1025,7 +1033,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
         }
 
         for (let r = row + 1; r < size; r++) {
-            if (crossword.grid[r]?.[col] !== "#") {
+            if (crossword.grid[r]?.[col] !== "#" && !isEmojiCell(crossword.grid[r]?.[col] || "")) {
                 return { row: r, col };
             }
         }
@@ -1041,7 +1049,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         if (mode === "row") {
             for (let c = col - 1; c >= 0; c--) {
-                if (crossword.grid[row]?.[c] !== "#") {
+                if (crossword.grid[row]?.[c] !== "#" && !isEmojiCell(crossword.grid[row]?.[c] || "")) {
                     return { row, col: c };
                 }
             }
@@ -1049,7 +1057,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
         }
 
         for (let r = row - 1; r >= 0; r--) {
-            if (crossword.grid[r]?.[col] !== "#") {
+            if (crossword.grid[r]?.[col] !== "#" && !isEmojiCell(crossword.grid[r]?.[col] || "")) {
                 return { row: r, col };
             }
         }
@@ -1077,6 +1085,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
             const clueCells: { row: number; col: number }[] = [];
             for (let c = clue.col; c < size && crossword.grid[clue.row]?.[c] !== "#"; c++) {
+                if (isEmojiCell(crossword.grid[clue.row]?.[c] || "")) continue;
                 clueCells.push({ row: clue.row, col: c });
             }
 
@@ -1094,6 +1103,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         const clueCells: { row: number; col: number }[] = [];
         for (let r = clue.row; r < size && crossword.grid[r]?.[clue.col] !== "#"; r++) {
+            if (isEmojiCell(crossword.grid[r]?.[clue.col] || "")) continue;
             clueCells.push({ row: r, col: clue.col });
         }
 
@@ -1119,6 +1129,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
             const tiles: { row: number; col: number }[] = [];
             for (let c = clue.col; c < size && crossword.grid[clue.row]?.[c] !== "#"; c++) {
+                if (isEmojiCell(crossword.grid[clue.row]?.[c] || "")) continue;
                 tiles.push({ row: clue.row, col: c });
             }
             return tiles;
@@ -1133,12 +1144,15 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         const tiles: { row: number; col: number }[] = [];
         for (let r = clue.row; r < size && crossword.grid[r]?.[clue.col] !== "#"; r++) {
+            if (isEmojiCell(crossword.grid[r]?.[clue.col] || "")) continue;
             tiles.push({ row: r, col: clue.col });
         }
         return tiles;
     }
 
     function handleTileClick(row: number, col: number) {
+        if (isBlockedCell(currentCrosswordRef.current.grid[row]?.[col] || "")) return;
+
         const isSame =
             selectedTile?.row === row && selectedTile?.col === col;
 
@@ -1153,16 +1167,45 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
     }
 
     function handleClueClick(row: number, col: number, mode: "row" | "column") {
+        let target: { row: number; col: number } | null = null;
+        const grid = currentCrosswordRef.current.grid;
+
+        if (isBlockedCell(grid[row]?.[col] || "")) {
+            if (mode === "row") {
+                for (let c = col; c < currentCrosswordRef.current.size; c++) {
+                    const cell = grid[row]?.[c] || "";
+                    if (cell === "#") return;
+                    if (!isEmojiCell(cell)) {
+                        target = { row, col: c };
+                        break;
+                    }
+                }
+            } else {
+                for (let r = row; r < currentCrosswordRef.current.size; r++) {
+                    const cell = grid[r]?.[col] || "";
+                    if (cell === "#") return;
+                    if (!isEmojiCell(cell)) {
+                        target = { row: r, col };
+                        break;
+                    }
+                }
+            }
+        } else {
+            target = { row, col };
+        }
+
+        if (!target) return;
+
         const isSame =
-            selectedTile?.row === row && selectedTile?.col === col;
+            selectedTile?.row === target.row && selectedTile?.col === target.col;
 
         if (isSame) {
             setHighlightMode(mode);
-            setHighlightedTiles(getHighlightedTiles({ row, col }, mode));
+            setHighlightedTiles(getHighlightedTiles(target, mode));
         } else {
-            setSelectedTile({ row, col });
+            setSelectedTile(target);
             setHighlightMode(mode);
-            setHighlightedTiles(getHighlightedTiles({ row, col }, mode));
+            setHighlightedTiles(getHighlightedTiles(target, mode));
         }
     }
 
@@ -1222,28 +1265,53 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         crossword.clues.across.forEach((clue) => {
             let isFilled = true;
+            let hasSelectableCell = false;
             for (let c = clue.col; c < crossword.size && crossword.grid[clue.row]?.[c] !== "#"; c++) {
+                if (isEmojiCell(crossword.grid[clue.row]?.[c] || "")) continue;
+                hasSelectableCell = true;
                 if (grid[clue.row]?.[c] === null) {
                     isFilled = false;
                     break;
                 }
             }
-            if (isFilled) across.add(`${clue.row}-${clue.col}-${clue.number}`);
+            if (isFilled && hasSelectableCell) across.add(`${clue.row}-${clue.col}-${clue.number}`);
         });
 
         crossword.clues.down.forEach((clue) => {
             let isFilled = true;
+            let hasSelectableCell = false;
             for (let r = clue.row; r < crossword.size && crossword.grid[r]?.[clue.col] !== "#"; r++) {
+                if (isEmojiCell(crossword.grid[r]?.[clue.col] || "")) continue;
+                hasSelectableCell = true;
                 if (grid[r]?.[clue.col] === null) {
                     isFilled = false;
                     break;
                 }
             }
-            if (isFilled) down.add(`${clue.row}-${clue.col}-${clue.number}`);
+            if (isFilled && hasSelectableCell) down.add(`${clue.row}-${clue.col}-${clue.number}`);
         });
 
         return { across, down };
     }, [currentCrossword, grid]);
+
+    const gridDimensions = useMemo(() => {
+        const rows = currentCrossword?.grid ?? [];
+        let rowCount = 0;
+
+        for (let row = rows.length - 1; row >= 0; row--) {
+            if (rows[row]?.some(cell => cell !== "")) {
+                rowCount = row + 1;
+                break;
+            }
+        }
+
+        const columnCount = rows.reduce((max, row) => Math.max(max, row.length), 0);
+
+        return {
+            rowCount: rows.length === 0 ? currentCrossword?.size || 0 : rowCount,
+            columnCount: columnCount || currentCrossword?.size || 0,
+        };
+    }, [currentCrossword]);
 
     const timerLabel = formatMmSs(elapsedSeconds);
 
@@ -1295,7 +1363,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                     <div className="flex flex-col xl:flex-row w-full gap-8 xl:gap-10 xl:items-start min-w-0">
                         <div className="flex flex-col items-stretch text-center gap-4 w-full min-w-0 xl:shrink-0 xl:w-auto xl:max-w-full">
                             <div
-                                className="w-full max-w-[min(100%,22rem)] sm:max-w-sm md:max-w-md overflow-hidden lg:max-w-lg xl:max-w-xl 2xl:max-w-2xl aspect-square mx-auto xl:mx-0 rounded-2xl"
+                                className="w-full max-w-[min(100%,22rem)] sm:max-w-sm md:max-w-md overflow-hidden lg:max-w-lg xl:max-w-xl 2xl:max-w-2xl  mx-auto xl:mx-0 rounded-2xl"
                             >
                                 <div className="relative h-full w-full">
 
@@ -1306,17 +1374,15 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                     <div
                                         className="grid h-full w-full rounded-2xl overflow-hidden select-none border-1 border-zinc-800 relative z-10"
                                         style={{
-                                            gridTemplateColumns: `repeat(${currentCrossword?.size || 0}, minmax(0, 1fr))`,
-                                            gridTemplateRows: `repeat(${currentCrossword?.size || 0}, minmax(0, 1fr))`,
+                                            gridTemplateColumns: `repeat(${gridDimensions.columnCount}, minmax(0, 1fr))`,
+                                            gridTemplateRows: `repeat(${gridDimensions.rowCount}, minmax(0, 1fr))`,
                                         }}
                                     >
                                         {currentCrossword?.grid?.map((rowArr: string[], row: number) => {
-                                            const size = currentCrossword.size;
-
                                             return rowArr.map((cell: string, col: number) => {
-                                                const index = row * size + col;
-                                                const isLastRow = row === size - 1;
-                                                const isLastCol = col === size - 1;
+                                                const index = row * gridDimensions.columnCount + col;
+                                                const isLastRow = row === gridDimensions.rowCount - 1;
+                                                const isLastCol = col === gridDimensions.columnCount - 1;
 
                                                 return (
                                                     <div
@@ -1334,13 +1400,13 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                             ? "bg-zinc-400/50"
                                                             : "bg-zinc-700"
                                                         }`}
-                                                        onMouseDown={() => cell !== "#" && handleTileClick(row, col)}
+                                                        onMouseDown={() => !isBlockedCell(cell) && handleTileClick(row, col)}
                                                     >
 
                                                         {isAnimationsEnabled && (
                                                             <>                                                            
                                                                 <AnimatePresence>
-                                                                    {(highlightedSet.has(`${row}-${col}`) && cell !== "#") && (
+                                                                    {(highlightedSet.has(`${row}-${col}`) && !isBlockedCell(cell)) && (
                                                                         <motion.div
                                                                             layout
                                                                             className="absolute inset-0 z-0 bg-zinc-400/40"
@@ -1374,7 +1440,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                         {/* Letter */}
                                                         {isAnimationsEnabled ? (
                                                             <AnimatePresence>
-                                                                {(cell !== "#" && (/^[A-Z]$/.test( grid?.[row]?.[col] ?? "" ))) && (
+                                                                {(isEmojiCell(cell) || (!isBlockedCell(cell) && (/^[A-Z]$/.test( grid?.[row]?.[col] ?? "" )))) && (
                                                                     <motion.div
                                                                         layoutId={`letter-${crosswordId}-${row}-${col}`}
                                                                         className={`relative z-10 flex ${settings.cursiveFont && "font-[cursive]"} h-full w-full items-center justify-center text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl text-shadow-md text-shadow-black/50 
@@ -1390,8 +1456,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                                         exit={{ scale: 0.1, opacity: 0 }}
                                                                         transition={{ duration: isAnimationsEnabled ? 0.2 : 0 }}
                                                                     >
-
-                                                                        {cell !== "#" ? grid[row]?.[col] : ""}
+                                                                        {isEmojiCell(cell) ? cell : !isBlockedCell(cell) ? grid[row]?.[col] : ""}
                                                                     </motion.div>
                                                                 )}
                                                             </AnimatePresence>
@@ -1406,7 +1471,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                                     }`
                                                                 }
                                                             >
-                                                                {cell !== "#" ? grid[row]?.[col] : ""}
+                                                                {isEmojiCell(cell) ? cell : !isBlockedCell(cell) ? grid[row]?.[col] : ""}
                                                             </div>
                                                         )}
                                                     </div>
@@ -1420,10 +1485,10 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                     key="ripple"
                                                     className="absolute bg-green-300/30 rounded-full pointer-events-none"
                                                     style={{
-                                                        top: `${(selectedTile.row * 100) / (currentCrossword?.size || 1)}%`,
-                                                        left: `${(selectedTile.col * 100) / (currentCrossword?.size || 1)}%`,
-                                                        width: `${100 / (currentCrossword?.size || 1)}%`,
-                                                        height: `${100 / (currentCrossword?.size || 1)}%`,
+                                                        top: `${(selectedTile.row * 100) / (gridDimensions.rowCount || 1)}%`,
+                                                        left: `${(selectedTile.col * 100) / (gridDimensions.columnCount || 1)}%`,
+                                                        width: `${100 / (gridDimensions.columnCount || 1)}%`,
+                                                        height: `${100 / (gridDimensions.rowCount || 1)}%`,
                                                     }}
                                                     initial={{ scale: 0, opacity: 1 }}
                                                     animate={{ scale: 20, opacity: 0 }}
@@ -1570,7 +1635,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                             return (
                                                 <div onClick={() => handleClueClick(item.row, item.col, "row")} key={index} className="relative min-w-0">
                                                     <p className={`relative z-10 text-xs sm:text-sm text-zinc-300 p-1 px-2 transition-opacity break-words hyphens-auto ${isComplete ? 'opacity-45' : 'opacity-100'}`} key={index}>
-                                                        <span className="font-bold">{item.number}.</span> 
+                                                        <span className="font-bold">{item.number}. </span> 
                                                         {item.clue}
                                                         <br></br>
                                                         

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { cookies } from "next/headers";
 import { prisma } from "../../../lib/prisma";
+import { isEmojiCell } from "../../../lib/crossword";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -26,6 +27,10 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  if (puzzle.date.getTime() > Date.now()) {
+    return NextResponse.json({ error: "Locked" }, { status: 403 });
+  }
+
   const data = puzzle.data as any;
 
   let progress = null;
@@ -45,11 +50,15 @@ export async function GET(
 
   // 🧩 Base grid (hidden solution)
   const emptyGrid = data.grid.map((row: string[]) =>
-    row.map((cell: string) => (cell === "#" ? "#" : null))
+    row.map((cell: string) => (cell === "#" ? "#" : isEmojiCell(cell) ? cell : null))
   );
 
   // 🧠 Use saved progress if available
-  const filledGrid = progress?.filledGrid || emptyGrid;
+  const filledGrid = (progress?.filledGrid || emptyGrid).map((row: string[], rowIndex: number) =>
+    row.map((cell: string, col: number) => (
+      isEmojiCell(data.grid[rowIndex]?.[col] || "") ? data.grid[rowIndex][col] : cell
+    ))
+  );
 
   // 🧠 2. Remove answers from clues
   // const sanitizeClues = (clues: any[]) =>

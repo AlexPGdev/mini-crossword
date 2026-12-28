@@ -2,6 +2,7 @@
 
 import { memo, useMemo } from "react"
 import { useRouter } from "next/navigation";
+import { isFuturePuzzleId } from "@/app/lib/puzzleDate";
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
@@ -93,7 +94,7 @@ function buildCalendar(streaks: any[]) {
             nextDate.getFullYear() !== year
 
         if (isDifferentMonth) {
-            if (streak.date > Date.now()) {
+            if (new Date(streak.date).getTime() > Date.now()) {
                 const lastDay = new Date(year, month + 1, 0).getDate()
 
                 while (expectedDay <= lastDay) {
@@ -207,6 +208,7 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks }: Calend
                                 }
 
                                 const streak = dayObj.streak
+                                const isLocked = isFuturePuzzleId(streak.puzzleId)
 
                                 let bg =
                                     "bg-zinc-600 shadow-inner shadow-zinc-200/50"
@@ -225,6 +227,22 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks }: Calend
                                         month: 'short',
                                         day: "numeric",
                                     }).replace(',', '')
+
+                                if (isLocked) {
+                                    return (
+                                        <div
+                                            key={streak.puzzleId}
+                                            className="relative h-13 w-13 flex flex-col items-center justify-center rounded-xl bg-zinc-800/60 text-zinc-300 border border-white/20 pointer-events-none select-none"
+                                        >
+                                            <div className="text-[12px] font-semibold mt-1 text-center opacity-60">
+                                                {label}
+                                            </div>
+                                            <div className="absolute text-xl">
+                                                🔒
+                                            </div>
+                                        </div>
+                                    )
+                                }
 
                                 return (
                                     <div

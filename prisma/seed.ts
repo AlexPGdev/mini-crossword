@@ -47,7 +47,7 @@ function parsePuzzleDate(puzzleId: string): Date {
 }
 
 async function main() {
-  const outputFile = new URL("../output.json", import.meta.url);
+  const outputFile = new URL("../new_output.json", import.meta.url);
   const raw = await readFile(outputFile, "utf-8");
   const puzzles = JSON.parse(raw) as PuzzleInput[];
 
@@ -72,7 +72,7 @@ async function main() {
     }
   }
 
-  console.log(`Imported ${puzzles.length} puzzles from output.json.`);
+  console.log(`Imported ${puzzles.length} puzzles from new_output.json.`);
   console.log(`Created ${createdCount}, updated ${updatedCount}.`);
 }
 

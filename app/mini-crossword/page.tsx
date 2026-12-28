@@ -7,11 +7,12 @@ import { ProgressBar } from "./components/ProgressBar";
 import { MiniCrossword } from "./components/MiniCrossword";
 import { Header } from "./components/Header";
 import { Calendar } from "./components/Calendar";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Suspense } from "react";
 import { SettingsProvider } from "./hooks/useSettings";
 import { usePuzzles } from "./hooks/usePuzzles";
+import { isFuturePuzzleId } from "@/app/lib/puzzleDate";
 
 interface HomeProps {
   streaks: any[];
@@ -19,9 +20,11 @@ interface HomeProps {
 
 function HomeContent({ streaks }: HomeProps) {
   const searchParams = useSearchParams();
-  const [isPuzzleActive, setIsPuzzleActive] = useState(false);
+  const router = useRouter();
   const [allPuzzleIds, setAllPuzzleIds] = useState<string[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
+  const crosswordParam = searchParams.get("crossword");
+  const isPuzzleActive = !!crosswordParam && !isFuturePuzzleId(crosswordParam);
 
   useEffect(() => {
       fetch("/api/user")
@@ -36,12 +39,13 @@ function HomeContent({ streaks }: HomeProps) {
   }, []);
 
   useEffect(() => {
-    const pressed = searchParams.get("crossword");
-    setIsPuzzleActive(!!pressed);
-  }, [searchParams]);
+    if (crosswordParam && isFuturePuzzleId(crosswordParam)) {
+      router.replace("/mini-crossword");
+    }
+  }, [crosswordParam, router]);
 
   const handleHomeClick = () => {
-    setIsPuzzleActive(!isPuzzleActive);
+    // Navigation is handled by the caller.
   }
 
   return (
