@@ -1,74 +1,124 @@
+
 export const dynamic = "force-dynamic";
 
-import { cookies } from "next/headers";
 import { prisma } from "../../lib/prisma";
+import { getAuthenticatedUser } from "../../lib/auth";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
-  const { puzzleId, filledGrid, timeSpent, checkGridCount, revealedLetterCount } = await req.json();
+  try {
+    const user = await getAuthenticatedUser(req);
 
-  const puzzle = await prisma.puzzle.findFirst({
-    where: {
-      id: puzzleId
+    if (!user) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
     }
-  });
 
-  if (!puzzle) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  };
+    const {
+      puzzleId,
+      filledGrid,
+      timeSpent,
+      checkGridCount,
+      revealedLetterCount,
+    } = await req.json();
 
-  const token = (await cookies()).get("user_token")?.value;
+    if (
+      typeof puzzleId !== "string" ||
+      !Array.isArray(filledGrid) ||
+      !Number.isFinite(timeSpent) ||
+      !Number.isFinite(checkGridCount) ||
+      !Number.isFinite(revealedLetterCount)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid progress data" },
+        { status: 400 }
+      );
+    }
 
-  const user = token
-    ? await prisma.user.findUnique({ where: { token } })
-    : null;
+    const puzzle = await prisma.puzzle.findUnique({
+      where: { id: puzzleId },
+    });
 
-  const solution = (puzzle.data as any).grid;
+    if (!puzzle) {
+      return NextResponse.json(
+        { error: "Puzzle not found" },
+        { status: 404 }
+      );
+    }
 
-  const result = filledGrid.map((row: string[], rowIndex: number) =>
-    row.map((cell: string, colIndex: number) => {
-      if (solution[rowIndex][colIndex] === "#") {
-        return "#";
-      }
+    const solution = (puzzle.data as any).grid;
 
-      if (!cell) return null;
+    if (
+      !Array.isArray(solution) ||
+      filledGrid.length !== solution.length ||
+      filledGrid.some(
+        (row: unknown, index: number) =>
+          !Array.isArray(row) ||
+          row.length !== solution[index].length
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Invalid grid dimensions" },
+        { status: 400 }
+      );
+    }
 
-      return cell === solution[rowIndex][colIndex];
-    })
-  );
+    const result = filledGrid.map(
+      (row: (string | null)[], rowIndex: number) =>
+        row.map((cell, colIndex: number) => {
+          if (solution[rowIndex][colIndex] === "#") {
+            return "#";
+          }
 
-  const isSolved = result.every((row: boolean[]) =>
-    row.every((cell: boolean | string) => cell === true || cell === "#")
-  );
+          if (!cell) return null;
 
-  if(user) {
+          return cell === solution[rowIndex][colIndex];
+        })
+    );
+
+    const isSolved = result.every(
+      (row: (boolean | string | null)[]) =>
+        row.every(
+          cell => cell === true || cell === "#"
+        )
+    );
+
     const progress = await prisma.progress.upsert({
       where: {
-        userId_puzzleId: { userId: user.id, puzzleId }
+        userId_puzzleId: {
+          userId: user.id,
+          puzzleId,
+        },
       },
       update: {
         filledGrid,
-        timer: timeSpent,
+        timer: Math.max(0, Math.floor(timeSpent)),
         isCompleted: isSolved,
         updatedAt: new Date(),
-        checkGridCount: checkGridCount || 0,
-        revealedLetterCount: revealedLetterCount || 0
+        checkGridCount: Math.max(0, Math.floor(checkGridCount)),
+        revealedLetterCount: Math.max(0, Math.floor(revealedLetterCount)),
       },
       create: {
         userId: user.id,
         puzzleId,
         filledGrid,
-        timer: timeSpent,
+        timer: Math.max(0, Math.floor(timeSpent)),
         isCompleted: isSolved,
-        updatedAt: new Date(),
-        checkGridCount: checkGridCount || 0,
-        revealedLetterCount: checkGridCount || 0
-      }
+        checkGridCount: Math.max(0, Math.floor(checkGridCount)),
+        revealedLetterCount: Math.max(0, Math.floor(revealedLetterCount)),
+      },
     });
-  
-    return NextResponse.json(progress);
-  } else {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
-  }
 
+    return NextResponse.json(progress);
+
+  } catch (error) {
+    console.error("Progress save error:", error);
+
+    return NextResponse.json(
+      { error: "Could not save progress" },
+      { status: 500 }
+    );
+  }
 }

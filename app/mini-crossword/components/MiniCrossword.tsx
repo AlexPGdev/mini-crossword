@@ -35,7 +35,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
     const { settings } = useSettings();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const crosswordId = searchParams.get("crossword");
+    const crosswordId = searchParams.get("daily") ? `${new Date().getFullYear()}${new Date().getMonth() + 1}${new Date().getDate()}` : searchParams.get("crossword");
 
     const { getPuzzleById, saveProgress } = usePuzzles();
 
@@ -330,11 +330,14 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
     useEffect(() => {
         const handleUnload = () => {
-            navigator.sendBeacon("/api/progress", JSON.stringify({
-                puzzleId: crosswordId,
-                filledGrid: gridRef.current,
-                timeSpent: Math.floor(getCurrentTimeMs() / 1000)
-            }));
+            void saveProgress(
+                crosswordId || "",
+                gridRef.current,
+                Math.floor(getCurrentTimeMs() / 1000),
+                checkGridCountRef.current,
+                revealedLetterCountRef.current,
+                true
+            );
         };
 
         window.addEventListener("beforeunload", handleUnload);

@@ -7,13 +7,35 @@ interface PuzzleContextType {
     puzzles: any[]
     stats: any
     getPuzzleById: (id: string) => Promise<any>
-    saveProgress: (crosswordId: string, grid: (string | null )[][], timeSpent: number, checkGridCount: number, revealedLetterCount: number) => Promise<number>
+    saveProgress: (
+        crosswordId: string,
+        grid: (string | null)[][],
+        timeSpent: number,
+        checkGridCount: number,
+        revealedLetterCount: number,
+        keepalive?: boolean
+    ) => Promise<number>
 }
 
 const PuzzleContent = createContext<PuzzleContextType | undefined>(undefined)
 
-export const PuzzlesProvider = ({ children }: { children: React.ReactNode }) => {
+interface PuzzlesProviderProps {
+    children: React.ReactNode;
+    authToken?: string | null;
+}
+
+export const PuzzlesProvider = ({
+    children,
+    authToken = null,
+}: PuzzlesProviderProps) => {
     const [puzzles, setPuzzles] = useState<any[]>([])
+
+    const getAuthHeaders = (): HeadersInit => {
+        console.log('asdsadsa')
+        return authToken
+            ? { Authorization: `Bearer ${authToken}` }
+            : {};
+    };
 
     function useAverageComplete(puzzles: any[]) {
         return puzzles.reduce((acc, curr) => {
@@ -76,8 +98,19 @@ export const PuzzlesProvider = ({ children }: { children: React.ReactNode }) => 
     );
 
     const loadPuzzles = useCallback(async () => {
-        const response = await fetch("/api/puzzles")
-        const data = await response.json()
+
+        console.log('laodading')
+
+        const response = await fetch("/api/puzzles", {
+            headers: getAuthHeaders(),
+            cache: "no-store",
+        });
+
+        if (!response.ok) {
+            throw new Error("Could not load puzzles");
+        }
+
+        const data = await response.json();
 
         const sortedData = [...data].sort((a, b) => {
             const aDate = new Date(a.date);
@@ -86,58 +119,80 @@ export const PuzzlesProvider = ({ children }: { children: React.ReactNode }) => 
             if (aDate.getFullYear() !== bDate.getFullYear()) {
                 return bDate.getFullYear() - aDate.getFullYear();
             }
+
             if (aDate.getMonth() !== bDate.getMonth()) {
                 return bDate.getMonth() - aDate.getMonth();
             }
+
             return aDate.getDate() - bDate.getDate();
         });
 
-        setPuzzles(sortedData)
-    }, [])
+        setPuzzles(sortedData);
+    }, [getAuthHeaders]);
 
     const getPuzzleById = useCallback(async (id: string) => {
-        const response = await fetch(`/api/puzzles/${id}`)
-        return response.json()
-    }, [])
+        const response = await fetch(`/api/puzzles/${id}`, {
+            headers: getAuthHeaders(),
+            cache: "no-store",
+        });
 
-    const saveProgress = async (crosswordId: string, grid: (string | null)[][], timeSpent: number, checkGridCount: number, revealedLetterCount: number) => {
+        if (!response.ok) {
+            throw new Error("Could not load puzzle");
+        }
+
+        return response.json();
+    }, [getAuthHeaders]);
+
+    const saveProgress = useCallback(async (
+        crosswordId: string,
+        grid: (string | null)[][],
+        timeSpent: number,
+        checkGridCount: number,
+        revealedLetterCount: number,
+        keepalive = false
+    ) => {
         const response = await fetch("/api/progress", {
             method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                ...getAuthHeaders(),
+            },
             body: JSON.stringify({
                 puzzleId: `bostonglobe-mini-${crosswordId}`,
                 filledGrid: grid,
-                timeSpent: timeSpent,
-                checkGridCount: checkGridCount,
-                revealedLetterCount: revealedLetterCount
-            })
+                timeSpent,
+                checkGridCount,
+                revealedLetterCount,
+                keepalive,
+            }),
         });
+
+        if (!response.ok) {
+            throw new Error("Could not save progress");
+        }
 
         const data = await response.json();
 
-        if(data.timer > 0){
-            setPuzzles(prev => {
-                const newPuzzles = [...prev];
-                const index = newPuzzles.findIndex(p => p.puzzleId === crosswordId);
-                newPuzzles[index].hasProgress = true;
-                newPuzzles[index].updatedAt = new Date();
-                return newPuzzles;
-            });
-        }
-
-        if(data.isCompleted){
-            setPuzzles(prev => {
-                const newPuzzles = [...prev];
-                const index = newPuzzles.findIndex(p => p.puzzleId === crosswordId);
-                newPuzzles[index].isSolved = true;
-                newPuzzles[index].timer = data.timer;
-                newPuzzles[index].updatedAt = new Date();
-                return newPuzzles;
-            });
+        if (data.timer > 0 || data.isCompleted) {
+            setPuzzles(prev => prev.map(p =>
+                p.puzzleId === crosswordId
+                    ? {
+                        ...p,
+                        hasProgress: true,
+                        updatedAt: new Date(),
+                        ...(data.isCompleted
+                            ? {
+                                isSolved: true,
+                                timer: data.timer,
+                            }
+                            : {}),
+                    }
+                    : p
+            ));
         }
 
         return data.timer;
-
-    }
+    }, [getAuthHeaders]);
 
     const value = useMemo(() => ({ 
         loadPuzzles, 

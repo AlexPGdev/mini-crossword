@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { SettingsProvider } from "./hooks/useSettings";
 import { usePuzzles } from "./hooks/usePuzzles";
 import { isFuturePuzzleId } from "@/app/lib/puzzleDate";
+import { PuzzlesProvider } from "./hooks/usePuzzles";
 
 interface HomeProps {
   streaks: any[];
@@ -23,8 +24,12 @@ function HomeContent({ streaks }: HomeProps) {
   const router = useRouter();
   const [allPuzzleIds, setAllPuzzleIds] = useState<string[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
-  const crosswordParam = searchParams.get("crossword");
+  const crosswordParam = searchParams.get("crossword") || searchParams.get("daily");
   const isPuzzleActive = !!crosswordParam && !isFuturePuzzleId(crosswordParam);
+
+  if(searchParams.get("daily")) {
+    console.log('daily param detected, redirecting to daily puzzle')
+  }
 
   useEffect(() => {
       fetch("/api/user")
@@ -77,27 +82,29 @@ function HomeContent({ streaks }: HomeProps) {
   )
 }
 
-export default function Home() {
-  // const [streaks, setStreaks] = useState<any[]>([]);
+
+function HomeInner() {
   const { loadPuzzles, puzzles, stats } = usePuzzles();
 
+  console.log(process.env['DISCORD_CLIENT_ID'])
 
   const handleLogin = (token: string) => {
     fetch("/api/user", {
       method: "POST",
       body: JSON.stringify({ token }),
       headers: {
-        "Content-Type": "application/json"
-      }
+        "Content-Type": "application/json",
+      },
     }).finally(() => {
       window.location.reload();
     });
-  }
-  
+  };
+
   useEffect(() => {
-    document.title = "Mini Crossword"
+    document.title = "Mini Crossword";
+    console.log('wwwwwww')
     loadPuzzles();
-  }, [])
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-zinc-900 font-sans py-4 sm:py-5 flex-col gap-y-4 px-4 sm:px-6 md:px-10 lg:px-[10%] justify-between">
@@ -106,15 +113,24 @@ export default function Home() {
         <Stats stats={stats} />
         <ProgressBar streaks={puzzles} />
 
-        <>
-          <Suspense fallback={<div className="flex min-h-screen bg-zinc-900 font-sans py-5 flex-col gap-y-4"></div>}>
-            <HomeContent streaks={puzzles} />
-          </Suspense>
-        </>
-
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen bg-zinc-900 font-sans py-5 flex-col gap-y-4" />
+          }
+        >
+          <HomeContent streaks={puzzles} />
+        </Suspense>
       </div>
 
       <Footer />
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <PuzzlesProvider>
+      <HomeInner />
+    </PuzzlesProvider>
   );
 }
