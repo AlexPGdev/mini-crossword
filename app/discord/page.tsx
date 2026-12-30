@@ -31,7 +31,7 @@ interface SessionResponse {
 
 function DiscordActivity() {
     const router = useRouter();
-    // const searchParams = useSearchParams();
+    const searchParams = useSearchParams();
 
     const initialized = useRef(false);
 
@@ -68,9 +68,9 @@ function DiscordActivity() {
 
         setAllPuzzleIds(ids);
 
-        // if (ids.length > 0 && !searchParams.get("crossword")) {
-        //     router.replace(`/discord?crossword=${ids[0]}`);
-        // }
+        if (ids.length > 0 && !searchParams.get("crossword")) {
+            // router.replace(`/discord?crossword=${ids[0]}`);
+        }
     };
 
     useEffect(() => {
