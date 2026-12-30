@@ -31,7 +31,7 @@ interface SessionResponse {
 
 function DiscordActivity() {
     const router = useRouter();
-    const searchParams = useSearchParams();
+    // const searchParams = useSearchParams();
 
     const initialized = useRef(false);
 
