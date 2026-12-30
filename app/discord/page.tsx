@@ -68,9 +68,9 @@ function DiscordActivity() {
 
         setAllPuzzleIds(ids);
 
-        if (ids.length > 0 && !searchParams.get("crossword")) {
-            router.replace(`/discord?crossword=${ids[0]}`.replace("bostonglobe-mini-", ""));
-        }
+        // if (ids.length > 0 && !searchParams.get("crossword")) {
+        //     router.replace(`/discord?crossword=${ids[0]}`);
+        // }
     };
 
     useEffect(() => {
