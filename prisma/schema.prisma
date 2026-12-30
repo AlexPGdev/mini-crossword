@@ -12,7 +12,10 @@ model User {
   createdAt DateTime @default(now())
   token     String   @unique
 
-  progress  Progress[]
+  discordId String? @unique
+
+  progress Progress[]
+  sessions Session[]
 }
 
 model Puzzle {
@@ -21,19 +24,19 @@ model Puzzle {
   data      Json
   createdAt DateTime @default(now())
 
-  progress  Progress[]
+  progress Progress[]
 }
 
 model Progress {
-  id          String   @id @default(cuid())
-  userId      String
-  puzzleId    String
-  filledGrid  Json
-  timer       Int @default(0)
-  isCompleted Boolean  @default(false)
-  updatedAt   DateTime @updatedAt
-  checkGridCount Int @default(0)
-  revealedLetterCount Int @default(0)
+  id                  String   @id @default(cuid())
+  userId              String
+  puzzleId            String
+  filledGrid          Json
+  timer               Int      @default(0)
+  isCompleted         Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+  checkGridCount      Int      @default(0)
+  revealedLetterCount Int      @default(0)
 
   user   User   @relation(fields: [userId], references: [id])
   puzzle Puzzle @relation(fields: [puzzleId], references: [id])
@@ -51,4 +54,17 @@ model Definition {
   createdAt    DateTime @default(now())
 
   @@unique([targetWord, sentence])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
