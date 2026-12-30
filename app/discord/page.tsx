@@ -2,12 +2,13 @@
 "use client";
 
 import { useEffect, useRef, useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { DiscordSDK } from "@discord/embedded-app-sdk";
 
-import { MiniCrossword } from "@/app/mini-crossword/components/MiniCrossword";
+// import { MiniCrossword } from "@/app/mini-crossword/components/MiniCrossword";
 import { PuzzlesProvider } from "@/app/mini-crossword/hooks/usePuzzles";
 import { SettingsProvider } from "@/app/mini-crossword/hooks/useSettings";
+import Home from "../page";
 
 interface DiscordUser {
     id: string;
@@ -30,7 +31,7 @@ interface SessionResponse {
 }
 
 function DiscordActivity() {
-    const router = useRouter();
+    // const router = useRouter();
     const searchParams = useSearchParams();
 
     const initialized = useRef(false);
@@ -336,7 +337,7 @@ function DiscordActivity() {
         );
     }
 
-    router.push(`?daily=true`)
+    // router.push(`?daily=true`)
 
     return (
         <SettingsProvider>
@@ -352,11 +353,12 @@ function DiscordActivity() {
                         || searc
                     </div>
 
-                    <MiniCrossword
+                    {/* <MiniCrossword
                         onHomeClick={() => {}}
                         allPuzzleIds={allPuzzleIds}
                         userId={appUser?.id ?? null}
-                    />
+                    /> */}
+                    <Home />
                 </main>
             </PuzzlesProvider>
         </SettingsProvider>
