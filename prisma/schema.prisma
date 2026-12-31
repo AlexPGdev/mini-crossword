@@ -68,3 +68,17 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
+
+model DiscordInteraction {
+  id              String   @id @default(cuid())
+  discordUserId   String
+  channelId       String
+  guildId         String?
+  applicationId   String
+  interactionToken String  @unique
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  @@index([discordUserId, channelId, expiresAt])
+}
