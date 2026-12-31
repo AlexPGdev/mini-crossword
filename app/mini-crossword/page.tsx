@@ -19,12 +19,16 @@ interface HomeProps {
   streaks: any[];
 }
 
-function HomeContent({ streaks }: HomeProps) {
+interface HomeContentProps extends HomeProps {
+  authToken?: string | null;
+}
+
+function HomeContent({ streaks, authToken }: HomeContentProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [allPuzzleIds, setAllPuzzleIds] = useState<string[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
-  const crosswordParam = searchParams.get("crossword") || searchParams.get("daily");
+  const crosswordParam = searchParams.get("crossword")
   const isPuzzleActive = !!crosswordParam && !isFuturePuzzleId(crosswordParam);
 
   if(searchParams.get("daily")) {
@@ -32,16 +36,19 @@ function HomeContent({ streaks }: HomeProps) {
   }
 
   useEffect(() => {
-      fetch("/api/user")
-        .then(res => res.json())
-        .then(user => {
-          setUserId(user.id);
-        });
+    fetch("/api/user", {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      cache: "no-store",
+    })
+      .then(res => res.json())
+      .then(user => {
+        setUserId(user.id);
+      });
 
     fetch("/api/puzzles/ids")
         .then(res => res.json())
         .then((ids: string[]) => setAllPuzzleIds(ids));
-  }, []);
+  }, [authToken]);
 
   useEffect(() => {
     if (crosswordParam && isFuturePuzzleId(crosswordParam)) {
@@ -64,7 +71,7 @@ function HomeContent({ streaks }: HomeProps) {
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
           >
-            <MiniCrossword onHomeClick={handleHomeClick} allPuzzleIds={allPuzzleIds} userId={userId} />
+            <MiniCrossword onHomeClick={handleHomeClick} allPuzzleIds={allPuzzleIds} userId={userId} discord={authToken ? true : false} />
           </motion.div>
         ) : (
           <motion.div
@@ -74,7 +81,7 @@ function HomeContent({ streaks }: HomeProps) {
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
           >
-            <Calendar onTileClick={handleHomeClick} streaks={streaks} />
+            <Calendar onTileClick={handleHomeClick} streaks={streaks} discord={authToken ? true : false} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -83,10 +90,8 @@ function HomeContent({ streaks }: HomeProps) {
 }
 
 
-function HomeInner() {
+function HomeInner({ authToken }: { authToken?: string | null }) {
   const { loadPuzzles, puzzles, stats } = usePuzzles();
-
-  console.log(process.env['DISCORD_CLIENT_ID'])
 
   const handleLogin = (token: string) => {
     fetch("/api/user", {
@@ -107,10 +112,10 @@ function HomeInner() {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-zinc-900 font-sans py-4 sm:py-5 flex-col gap-y-4 px-4 sm:px-6 md:px-10 lg:px-[10%] justify-between">
-      <div className="flex flex-col w-full h-full gap-y-2 pb-20">
-        <Header onLogin={handleLogin} />
-        <Stats stats={stats} />
+    <div className="flex min-h-screen bg-[#111413] font-sans py-4 sm:py-5 flex-col gap-y-4 px-4 sm:px-6 md:px-10 lg:px-10 xl:px-[10%] 2xl:px-[15%] justify-between">
+      <div className="flex flex-col ml-auto mr-auto w-full h-full gap-y-2 pb-20 max-w-[1400px]">
+        <Header onLogin={handleLogin} discord={authToken ? true : false} />
+        <Stats stats={stats} discord={authToken ? true : false} />
         <ProgressBar streaks={puzzles} />
 
         <Suspense
@@ -118,7 +123,7 @@ function HomeInner() {
             <div className="flex min-h-screen bg-zinc-900 font-sans py-5 flex-col gap-y-4" />
           }
         >
-          <HomeContent streaks={puzzles} />
+          <HomeContent streaks={puzzles} authToken={authToken} />
         </Suspense>
       </div>
 
@@ -127,10 +132,10 @@ function HomeInner() {
   );
 }
 
-export default function Home() {
+export default function Home({ authToken = null }: { authToken?: string | null }) {
   return (
-    <PuzzlesProvider>
-      <HomeInner />
+    <PuzzlesProvider authToken={authToken}>
+      <HomeInner authToken={authToken} />
     </PuzzlesProvider>
   );
 }

@@ -17,6 +17,7 @@ interface MiniCrosswordProps {
     onHomeClick: () => void;
     allPuzzleIds: string[];
     userId: string | null;
+    discord: boolean;
 }
 
 interface DefinitionResult {
@@ -31,7 +32,7 @@ function formatMmSs(totalSeconds: number) {
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps) {
+export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrosswordProps) {
     const { settings } = useSettings();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -43,7 +44,15 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
     const [selectedTile, setSelectedTile] = useState<{ row: number; col: number } | null>(null);
     const [highlightMode, setHighlightMode] = useState<"row" | "column">("row");
     const [highlightedTiles, setHighlightedTiles] = useState<{ row: number; col: number }[]>([]);
-    const [correctLetters, setCorrectLetters] = useState<Set<string>>(new Set());
+    const [correctLetters, setCorrectLetters] = useState<Set<{location: string; letter: string; }>>(new Set());
+    const correctLetterLocations = useMemo(
+        () => new Set(Array.from(correctLetters, ({ location }) => location)),
+        [correctLetters]
+    );
+    const correctLetterByLocation = useMemo(
+        () => new Map(Array.from(correctLetters, ({ location, letter }) => [location, letter])),
+        [correctLetters]
+    );
     const [incorrectLetters, setIncorrectLetters] = useState<Set<string>>(new Set());
     const [isSolved, setIsSolved] = useState<boolean>(false);
     const [definitionFor, setDefinitionFor] = useState<{
@@ -387,11 +396,11 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                     gridRef.current = newGrid;
                     setGrid(newGrid);
 
-                    setCorrectLetters(prev => {
-                        const newSet = new Set(prev);
-                        newSet.delete(keyOf(selected));
-                        return newSet;
-                    });
+                    // setCorrectLetters(prev => {
+                    //     const newSet = new Set(prev);
+                    //     newSet.delete(keyOf(selected));
+                    //     return newSet;
+                    // });
 
                     setIncorrectLetters(prev => {
                         const newSet = new Set(prev);
@@ -648,11 +657,11 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                 gridRef.current = newGrid;
                 setGrid(newGrid);
     
-                setCorrectLetters(prev => {
-                    const newSet = new Set(prev);
-                    newSet.delete(keyOf(selected));
-                    return newSet;
-                });
+                // setCorrectLetters(prev => {
+                //     const newSet = new Set(prev);
+                //     newSet.delete(keyOf(selected));
+                //     return newSet;
+                // });
     
                 setIncorrectLetters(prev => {
                     const newSet = new Set(prev);
@@ -727,6 +736,9 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
     }
 
     async function checkGrid(checkSolved: boolean = false) {
+
+        console.log(correctLetters, incorrectLetters);
+
         const userGrid = gridRef.current;
 
         if (!userGrid || userGrid?.length === 1 || crosswordId === null) return;
@@ -755,6 +767,28 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
             });
         });
 
+        const addMissingCorrectLetters = (keys: Set<string>) => {
+            setCorrectLetters(prev => {
+                const locations = new Set(Array.from(prev, ({ location }) => location));
+                const next = new Set(prev);
+
+                keys.forEach(key => {
+                    if (locations.has(key)) return;
+
+                    const [row, col] = key.split("-").map(Number);
+                    if (row === undefined || col === undefined) return;
+
+                    next.add({
+                        location: key,
+                        letter: solution?.[row]?.[col] || ""
+                    });
+                    locations.add(key);
+                });
+
+                return next;
+            });
+        };
+
         if(!checkSolved) {
             setCheckGridCount(prev => prev + 1);
         }
@@ -773,7 +807,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                     setElapsedSeconds(time);
                 });
                 setIsSolved(true);
-                setCorrectLetters(newCorrect);
+                addMissingCorrectLetters(newCorrect);
                 setShowFinishedRipple(true);
                 setShowFinishedBanner(true);
                 if(enabled && (isPreviousEnabled || isNextEnabled)) {
@@ -788,7 +822,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
                     if (enabled && (isPreviousEnabled || isNextEnabled)) {
                         setDirection(isNextEnabled ? 1 : -1);
-                        router.push(`/mini-crossword?crossword=${isNextEnabled ? nextCrossword : previousCrossword}`, { scroll: false });
+                        router.push(`${discord ? '/discord' : '/mini-crossword'}?crossword=${isNextEnabled ? nextCrossword : previousCrossword}`, { scroll: false });
                         setShowFinishedBanner(false);
                         setPreviousRipple(false);
                         setNextRipple(false);
@@ -802,7 +836,8 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
             }
 
         } else {
-            setCorrectLetters(newCorrect);
+            addMissingCorrectLetters(newCorrect);
+
             setIncorrectLetters(newIncorrect);
         }
     }
@@ -1220,7 +1255,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
         setDirection(offset);
 
-        router.push(`/mini-crossword?crossword=${offset > 0 ? nextCrossword : previousCrossword}`, { scroll: false });
+        router.push(`${discord ? '/discord' : '/mini-crossword'}?crossword=${offset > 0 ? nextCrossword : previousCrossword}`, { scroll: false });
     }
 
     const highlightedSet = useMemo(
@@ -1330,7 +1365,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
 
                 <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-                <div className="flex flex-col bg-zinc-800 w-full max-w-full min-w-0 shadow-inner shadow-zinc-200/30 rounded-2xl justify-between px-3 py-3 sm:px-5 sm:py-4 gap-y-4 sm:gap-y-5 overflow-x-hidden" style={{ scrollbarWidth: "none" }}>
+                <div className="flex flex-col border-1 border-zinc-800 w-full max-w-full min-w-0 rounded-2xl justify-between px-3 py-3 sm:px-5 sm:py-4 gap-y-4 sm:gap-y-5 overflow-x-hidden" style={{ scrollbarWidth: "none" }}>
                     <AnimatePresence mode="wait">
                         {showFinishedBanner && (
                             <motion.div
@@ -1348,10 +1383,10 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                             </motion.div>
                         )}
                     </AnimatePresence>
-                    <div className="flex flex-col gap-3 border-b-2 border-zinc-600 pb-3 sm:pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:gap-y-2">
+                    <div className="flex flex-col gap-3 border-b-1 border-zinc-800 pb-3 sm:pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-2 sm:gap-y-2">
                         <div className="flex flex-wrap items-center gap-y-2 gap-x-2 sm:gap-x-4">
                             <div className="flex bg-zinc-600/30 cursor-pointer hover:bg-zinc-600 rounded-full shadow-inner shadow-zinc-200/30 active:bg-zinc-500 transition-all shrink-0 p-2">
-                                <HomeIcon onClick={() => { onHomeClick(); router.push('/mini-crossword') }} />
+                                <HomeIcon onClick={() => { onHomeClick(); router.push(discord ? '/discord' : '/mini-crossword') }} />
                             </div>
                             <p className="min-h-[20px] text-zinc-300 w-fit tabular-nums tracking-tight flex items-center justify-center text-xl" aria-live="polite" aria-label={`Elapsed time ${timerLabel}`}>
                                 {timerLabel}
@@ -1447,7 +1482,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                                     <motion.div
                                                                         layoutId={`letter-${crosswordId}-${row}-${col}`}
                                                                         className={`relative z-10 flex ${settings.cursiveFont && "font-[cursive]"} h-full w-full items-center justify-center text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl text-shadow-md text-shadow-black/50 
-                                                                                ${correctLetters.has(`${row}-${col}`)
+                                                                                ${correctLetterLocations.has(`${row}-${col}`) && grid[row]?.[col] === correctLetterByLocation.get(`${row}-${col}`)
                                                                                     ? "text-green-400"
                                                                                     : incorrectLetters.has(`${row}-${col}`)
                                                                                         ? "text-red-400"
@@ -1462,11 +1497,32 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                                         {isEmojiCell(cell) ? cell : !isBlockedCell(cell) ? grid[row]?.[col] : ""}
                                                                     </motion.div>
                                                                 )}
+
+                                                                {(isEmojiCell(cell) || (!isBlockedCell(cell) && !(/^[A-Z]$/.test( grid?.[row]?.[col] ?? "" )) && correctLetterLocations.has(`${row}-${col}`))) && (
+                                                                    <motion.div
+                                                                        layoutId={`letter-${crosswordId}-${row}-${col}`}
+                                                                        className={`relative z-10 flex ${settings.cursiveFont && "font-[cursive]"} h-full w-full items-center justify-center text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl text-shadow-md text-shadow-black/50 opacity-40
+                                                                                ${correctLetterLocations.has(`${row}-${col}`)
+                                                                                    ? "text-green-400"
+                                                                                    : incorrectLetters.has(`${row}-${col}`)
+                                                                                        ? "text-red-400"
+                                                                                        : "text-white"
+                                                                                }`
+                                                                            }
+                                                                        initial={{ scale: 0.1, opacity: 0 }}
+                                                                        animate={{ scale: 1, opacity: 0.4 }}
+                                                                        exit={{ scale: 0.1, opacity: 0 }}
+                                                                        transition={{ duration: isAnimationsEnabled ? 0.2 : 0 }}
+                                                                    >
+                                                                        {isEmojiCell(cell) ? cell : correctLetterByLocation.get(`${row}-${col}`) ?? ""}
+                                                                    </motion.div>
+                                                                )}
                                                             </AnimatePresence>
                                                         ) : (
                                                             <div
-                                                                className={`relative z-10 flex ${settings.cursiveFont && "font-[cursive]"} h-full w-full items-center justify-center text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl text-shadow-md text-shadow-black/50 
-                                                                    ${correctLetters.has(`${row}-${col}`)
+                                                                className={`relative z-10 flex ${settings.cursiveFont && "font-[cursive]"} h-full w-full items-center justify-center text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl text-shadow-md text-shadow-black/50
+                                                                    ${correctLetterLocations.has(`${row}-${col}`) && !(/^[A-Z]$/.test(grid?.[row]?.[col] ?? "")) ? "opacity-40" : ""}
+                                                                    ${correctLetterLocations.has(`${row}-${col}`)
                                                                         ? "text-green-400"
                                                                         : incorrectLetters.has(`${row}-${col}`)
                                                                             ? "text-red-400"
@@ -1474,7 +1530,11 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                                     }`
                                                                 }
                                                             >
-                                                                {isEmojiCell(cell) ? cell : !isBlockedCell(cell) ? grid[row]?.[col] : ""}
+                                                                {isEmojiCell(cell)
+                                                                    ? cell
+                                                                    : correctLetterLocations.has(`${row}-${col}`) && !(/^[A-Z]$/.test(grid?.[row]?.[col] ?? ""))
+                                                                        ? correctLetterByLocation.get(`${row}-${col}`) ?? ""
+                                                                        : !isBlockedCell(cell) ? grid[row]?.[col] : ""}
                                                             </div>
                                                         )}
                                                     </div>
@@ -1520,7 +1580,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                 </div>
                             </div>
 
-                            <div className="flex justify-between items-center gap-x-2 border-b-1 border-zinc-600 pb-4 sm:pb-5 min-w-0">
+                            <div className="flex justify-between items-center gap-x-2 border-b-1 border-zinc-800 pb-4 sm:pb-5 min-w-0">
                                 <div className="shrink-0">
                                     <button type="button" className="cursor-pointer bg-zinc-600/30 hover:bg-zinc-600 p-2 px-6 rounded-full shadow-inner shadow-zinc-200/30 hover:shadow-inner active:bg-zinc-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed" title={`${!previousCrossword ? "No previous crossword available" : "Previous Crossword"}`} onClick={() => changePuzzle(-1)} disabled={!previousCrossword}>
                                         <MoveLeft className="size-[18px] sm:size-6" />
@@ -1566,7 +1626,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                             <div className="flex flex-col gap-4">
                                                 <div className="flex transition-all shadow-inner shadow-zinc-200/30 rounded-full overflow-hidden">
                                                     <button
-                                                        className={`relative w-1/2 justify-center cursor-pointer ${isPreviousEnabled ? "bg-zinc-600" : "bg-zinc-600/30"} hover:bg-zinc-600 p-2 border-r-1 border-zinc-600 ${isPreviousEnabled ? "shadow-inner shadow-zinc-200/30" : ""} hover:shadow-inner hover:shadow-zinc-200/30 active:bg-zinc-500 transition-all`}
+                                                        className={`relative w-1/2 justify-center cursor-pointer ${isPreviousEnabled ? "bg-zinc-600" : "bg-zinc-600/30"} hover:bg-zinc-600 p-2 border-r-1 border-zinc-800 ${isPreviousEnabled ? "shadow-inner shadow-zinc-200/30" : ""} hover:shadow-inner hover:shadow-zinc-200/30 active:bg-zinc-500 transition-all`}
                                                         title="Previous Crossword"
                                                         onClick={() => { setIsPreviousEnabled(!isPreviousEnabled); setIsNextEnabled(false) }}
                                                     >
@@ -1614,7 +1674,24 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                                                     </button>
                                                 </div>
                                                 {(isPreviousEnabled || isNextEnabled) ? (
-                                                    <p className="mt-[-10px] text-sm text-zinc-400">Goes to the <span className="font-bold">{isPreviousEnabled ? "previous" : "next"}</span> crossword after solving</p>
+                                                    <p className="mt-[-10px] text-sm text-zinc-400">
+                                                        Goes to  
+                                                            <span className="font-bold">
+                                                                {isPreviousEnabled ? 
+                                                                    ` ${new Date(`${previousCrossword}`.slice(0, 4) + "-" + `${previousCrossword}`.slice(4, 6) + "-" + `${previousCrossword}`.slice(6, 8)).toLocaleDateString("en-US", {
+                                                                        weekday: "short",
+                                                                        year: "numeric",
+                                                                        month: "long",
+                                                                        day: "numeric",
+                                                                    })}` :
+                                                                    ` ${new Date(`${nextCrossword}`.slice(0, 4) + "-" + `${nextCrossword}`.slice(4, 6) + "-" + `${nextCrossword}`.slice(6, 8)).toLocaleDateString("en-US", {
+                                                                        weekday: "short",
+                                                                        year: "numeric",
+                                                                        month: "long",
+                                                                        day: "numeric",
+                                                                    })}`
+                                                                }
+                                                            </span> after solving</p>
                                                 ) : (
                                                     <p className="mt-[-10px] text-sm text-zinc-400">Choose where to go after solving</p>
                                                 )}
@@ -1626,7 +1703,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds }: MiniCrosswordProps)
                         </div>
 
                         <div className="flex flex-col gap-y-5 w-full">
-                            <div className="flex gap-5 sm:gap-x-8 lg:gap-x-5 border-b-1 border-zinc-600 pb-4 sm:pb-5 select-none text-left min-w-0">
+                            <div className="flex gap-5 sm:gap-x-8 lg:gap-x-5 border-b-1 border-zinc-800 pb-4 sm:pb-5 select-none text-left min-w-0">
                                 <div className="flex flex-col min-w-0">
                                     <p className="text-sm uppercase font-bold text-zinc-300 gap shrink-0 mb-1">Across</p>
                                     {(currentCrossword && currentCrossword.clues.across && currentCrossword.clues.across.length > 0) ? (

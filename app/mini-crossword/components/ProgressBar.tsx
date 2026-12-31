@@ -41,7 +41,7 @@ export const ProgressBar = memo(function ProgressBar({ streaks }: ProgressBarPro
     }, [completed, completedToday])
 
     return (
-        <div className="flex flex-col bg-zinc-800 w-full rounded-2xl justify-between px-5 py-2 select-none hover:bg-zinc-700/40 hover:brightness-120 transition-all shadow-inner shadow-zinc-200/30">
+        <div className="flex flex-col border-1 border-zinc-800  w-full rounded-2xl justify-between px-5 py-2 select-none">
             <div className="flex justify-between w-full">
                 <p className="text-sm text-zinc-300 uppercase tracking-wider">Progress To Completion</p>
                 {!completed && !total || false ? (

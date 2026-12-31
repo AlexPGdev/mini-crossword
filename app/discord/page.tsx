@@ -6,9 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { DiscordSDK } from "@discord/embedded-app-sdk";
 
 // import { MiniCrossword } from "@/app/mini-crossword/components/MiniCrossword";
-import { PuzzlesProvider } from "@/app/mini-crossword/hooks/usePuzzles";
 import { SettingsProvider } from "@/app/mini-crossword/hooks/useSettings";
-import Home from "../page";
+import Home from "../mini-crossword/page";
+// import Home from "../page";
+// import { MiniCrossword } from "../mini-crossword/components/MiniCrossword";
+
 
 interface DiscordUser {
     id: string;
@@ -75,6 +77,9 @@ function DiscordActivity() {
     };
 
     useEffect(() => {
+
+        console.log("Initializing DiscordActivity...");
+
         if (initialized.current) return;
         initialized.current = true;
 
@@ -82,15 +87,19 @@ function DiscordActivity() {
             try {
                 const clientId = process.env['NEXT_PUBLIC_DISCORD_CLIENT_ID'];
 
-                console.log('NEXT_PUBLIC_DISCORD_CLIENT_ID:', clientId);
+                console.log('AWA NEXT_PUBLIC_DISCORD_CLIENT_ID:', clientId);
 
                 if (!clientId) {
                     throw new Error("Missing Discord Client ID");
                 }
 
-                const discordSdk = new DiscordSDK(clientId);
+                const discordSdk = new DiscordSDK(clientId, {
+                        disableConsoleLogOverride: true,
+                });
 
                 await discordSdk.ready();
+
+                console.log("Debug 1")
 
                 const { code } = await discordSdk.commands.authorize({
                     client_id: clientId,
@@ -113,6 +122,8 @@ function DiscordActivity() {
                     throw new Error("Discord token exchange failed");
                 }
 
+                console.log("Debug 2")
+
                 const { access_token } = await tokenResponse.json();
 
                 const auth = await discordSdk.commands.authenticate({
@@ -123,8 +134,21 @@ function DiscordActivity() {
                     throw new Error("Discord authentication failed");
                 }
 
+                console.log("Debug 3")
+
                 setDiscordUser(auth.user);
                 setDiscordAccessToken(access_token);
+
+                await fetch("/api/discord/send-message", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        discordUserId: auth.user.id,
+                        content: "🧩 I just started today's Mini Crossword!",
+                    }),
+                });
 
                 // Check whether this Discord account is already linked.
                 const sessionResponse = await fetch("/api/discord/session", {
@@ -147,10 +171,15 @@ function DiscordActivity() {
                     );
                 }
 
+                console.log("Debug 4")
+
+                console.log("Session data:", sessionData);
+
                 if (
                     sessionData.status === "linked" ||
                     sessionData.status === "created"
                 ) {
+                    console.log({ sessionData });
                     await activateSession(sessionData);
                 }
             } catch (err) {
@@ -341,26 +370,23 @@ function DiscordActivity() {
 
     return (
         <SettingsProvider>
-            <PuzzlesProvider authToken={appSessionToken}>
-                <main className="min-h-screen bg-zinc-900 text-white">
-                    <div className="px-3 py-2 text-sm text-zinc-400">
-                        Playing as{" "}
-                        <strong className="text-white">
-                            {appUser?.name ||
-                                discordUser?.global_name ||
-                                discordUser?.username}
-                        </strong>
-                        || searc
-                    </div>
+            <main className="min-h-screen bg-zinc-900 text-white">
+                <div className="px-3 py-2 text-sm text-zinc-400">
+                    Playing as{" "}
+                    <strong className="text-white">
+                        {appUser?.name ||
+                            discordUser?.global_name ||
+                            discordUser?.username}
+                    </strong>
+                </div>
 
-                    {/* <MiniCrossword
-                        onHomeClick={() => {}}
-                        allPuzzleIds={allPuzzleIds}
-                        userId={appUser?.id ?? null}
-                    /> */}
-                    <Home />
-                </main>
-            </PuzzlesProvider>
+                {/* <MiniCrossword
+                    onHomeClick={() => {}}
+                    allPuzzleIds={allPuzzleIds}
+                    userId={appUser?.id ?? null}
+                /> */}
+                <Home authToken={appSessionToken} />
+            </main>
         </SettingsProvider>
     );
 }

@@ -6,7 +6,7 @@ import { isFuturePuzzleId } from "@/app/lib/puzzleDate";
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
-let weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+let weekDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 function buildCalendar(streaks: any[]) {
     let currentMonth = -1
@@ -113,9 +113,10 @@ function buildCalendar(streaks: any[]) {
 interface CalendarProps {
     onTileClick: (streak: any) => void;
     streaks: any[];
+    discord: boolean;
 }
 
-export const Calendar = memo(function Calendar ({ onTileClick, streaks }: CalendarProps) {
+export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord }: CalendarProps) {
     const router = useRouter();
 
     const {
@@ -127,139 +128,156 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks }: Calend
     }
 
     return (
-        <div className="grid grid-cols-3 gap-4 w-full select-none transition-all">
-            
-            {!months || months.length === 0 && (
-                <>
-                    {Array.from({ length: 6 }).map((_, idx) => (
-                        <Skeleton key={idx} width={'100%'} height={450} className="rounded-full" baseColor="#27272a" highlightColor="#3c3c3e" borderRadius={"1rem"} />
-                    ))}
-                </>
-            )}
+        <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-3 gap-4 w-full select-none transition-all">
+                {!months || months.length === 0 && (
+                    <>
+                        {Array.from({ length: 6 }).map((_, idx) => (
+                            <Skeleton key={idx} width={'100%'} height={450} className="rounded-full" baseColor="#27272a" highlightColor="#3c3c3e" borderRadius={"1rem"} />
+                        ))}
+                    </>
+                )}
 
-            {months.flatMap((month, idx) => {
-                const firstDate = new Date(month.year, month.month, 1)
+                {months.flatMap((month, idx) => {
+                    const firstDate = new Date(month.year, month.month, 1)
+                    const monthStreaks = month.days
+                        .filter((day: any) => day.streak)
+                        .map((day: any) => day.streak)
+                    const solvedCount = monthStreaks.filter((streak: any) => streak.isSolved).length
 
-                return (
-                    <div
-                        key={idx}
-                        className="flex flex-col rounded-2xl bg-zinc-700 hover:brightness-110 transition-all"
-                    >
-                        <div className="bg-zinc-800 rounded-tl-2xl rounded-tr-2xl py-2 shadow-inner shadow-zinc-200/30">
-                            <h3 className="text-center text-xl font-bold text-zinc-300">
-                                {firstDate.toLocaleString("en-US", {
-                                    month: "long",
-                                })}{" "}
-                                {month.year}
-                            </h3>
+                    return (
+                        <div
+                            key={idx}
+                            className="border-1 border-zinc-800 flex flex-col rounded-2xl"
+                        >
+                            <div className=" rounded-tl-2xl rounded-tr-2xl py-2">
+                                <div className="flex justify-between items-center px-5 py-2">
+                                    <h3 className="text-center text-xl font-bold text-white" style={{ fontFamily: "Instrument Serif, Georgia, serif", fontWeight: 400, fontSize: "25px", lineHeight: 1, letterSpacing: "-.01em" }}>
+                                        {firstDate.toLocaleString("en-US", {
+                                            month: "long",
+                                        })}{" "}
+                                        {month.year}
+                                    </h3>
 
-                            <div className="grid grid-cols-7 px-2 text-zinc-400">
-                                {weekDays.map((d) => (
-                                    <div
-                                        key={d}
-                                        className="text-center font-bold"
-                                    >
-                                        {d}
-                                    </div>
-                                ))}
+                                    <h2 className="text-sm text-zinc-500">
+                                        {solvedCount} out of {monthStreaks.length} solved
+                                    </h2>
+                                </div>
+
+                                <div className="grid grid-cols-7 gap-2 px-4 text-zinc-500 mt-2">
+                                    {weekDays.map((d, index) => (
+                                        <div
+                                            key={index}
+                                            className="text-center text-sm"
+                                        >
+                                            {d}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* GRID */}
+                            <div className="grid grid-cols-7 gap-2 px-4 pb-4 justify-items-center">
+
+                                {/* Days */}
+                                {month.days.map((dayObj: any, i: number) => {
+
+                                    // if (dayObj.placeholder && dayObj.locked) {
+                                    //     const date = new Date(dayObj.year, dayObj.month, dayObj.day)
+
+                                    //     if(date.getTime() < Date.now()) return null;
+
+                                    //     const label = date.toLocaleDateString("en-US", {
+                                    //         day: "numeric",
+                                    //     })
+
+                                    //     return (
+                                    //         <div
+                                    //             key={`locked-${i}`}
+                                    //             className="relative h-11 w-11 flex flex-col items-center justify-center rounded-lg bg-zinc-800/60 text-zinc-300 pointer-events-none select-none"
+                                    //             style={{ boxShadow: "inset 0 0 0 1px rgba(237, 234, 224, .06)" }}
+                                    //         >
+                                    //             <div className={`text-[14px] text-[#8E948C] font-semibold mt-1 text-center opacity-60`}>
+                                    //                 {label.replace(',', '')}
+                                    //             </div>
+
+                                    //             <div className="absolute right-0.5 bottom-0.5 text-xs opacity-60">
+                                    //                 🔒
+                                    //             </div>
+                                    //         </div>
+                                    //     )
+                                    // }
+
+                                    if (dayObj.placeholder) {
+                                        return (
+                                            <div
+                                                key={`ph-${i}`}
+                                                className="h-11 w-11 bg-zinc-800/40 rounded invisible"
+                                            />
+                                        )
+                                    }
+
+                                    const streak = dayObj.streak
+                                    const isLocked = isFuturePuzzleId(streak.puzzleId)
+
+                                    let bg =
+                                        "bg-[#303030]"
+
+                                        //"#303030"
+
+                                    let textColor = "text-[#8E948C]"
+
+                                    if (streak.isSolved) {
+                                        bg =
+                                            "bg-[#0da74d]"
+
+                                        textColor = "text-black"
+                                    } else if (streak.hasProgress && !streak.isSolved) {
+                                        bg =
+                                            "bg-[#bda30f]"
+                                        textColor = "text-black"
+                                    }
+
+                                    const label =
+                                        new Date(`${streak.puzzleId.slice(0, 4)}/${streak.puzzleId.slice(4, 6)}/${streak.puzzleId.slice(6, 8)}`).toLocaleDateString("en-US", {
+                                            day: "numeric",
+                                        }).replace(',', '')
+
+                                    if (isLocked) {
+                                        return (
+                                            <div
+                                                key={streak.puzzleId}
+                                                className="relative h-11 w-11 flex flex-col items-center justify-center rounded-lg bg-zinc-800/60 text-zinc-300 pointer-events-none select-none"
+                                                style={{ boxShadow: "inset 0 0 0 1px rgba(237, 234, 224, .06)" }}
+                                            >
+                                                <div className={`text-[14px] ${textColor} font-semibold mt-1 text-center opacity-60`}>
+                                                    {label}
+                                                </div>
+                                                <div className="absolute right-0.5 bottom-0.5 text-xs opacity-60">
+                                                    🔒
+                                                </div>
+                                            </div>
+                                        )
+                                    }
+
+                                    return (
+                                        <div
+                                            key={
+                                                streak.puzzleId
+                                            }
+                                            className={`h-11 w-11 flex items-center justify-center text-[14px] ${textColor} text-center font-semibold rounded-lg cursor-pointer select-none ${bg} hover:scale-110 hover:brightness-110 transition-all`}
+                                            style={{ boxShadow: "inset 0 0 0 1px rgba(237, 234, 224, .06)" }}
+                                            onClick={() => {handleTileClick(streak); router.push(discord ? `/discord?crossword=${streak.puzzleId}` : `?crossword=${streak.puzzleId}`)}}
+                                        >
+                                            {label}
+                                        </div>
+                                    )
+                                })}
                             </div>
                         </div>
-
-                        {/* GRID */}
-                        <div className="grid grid-cols-7 gap-2 p-4">
-
-                            {/* Days */}
-                            {month.days.map((dayObj: any, i: number) => {
-
-                                if (dayObj.placeholder && dayObj.locked) {
-                                    const date = new Date(dayObj.year, dayObj.month, dayObj.day)
-
-                                    if(date.getTime() < Date.now()) return null;
-
-                                    const label = date.toLocaleDateString("en-US", {
-                                        month: "short",
-                                        day: "numeric",
-                                        year: "numeric",
-                                    })
-
-                                    return (
-                                        <div
-                                            key={`locked-${i}`}
-                                            className="relative h-13 w-13 flex flex-col items-center justify-center rounded-xl bg-zinc-800/60 text-zinc-300 border border-white/20 pointer-events-none select-none"
-                                        >
-                                            <div className="text-[12px] font-semibold mt-1 text-center opacity-60">
-                                                {label.replace(',', '')}
-                                            </div>
-
-                                            <div className="absolute text-xl">
-                                                🔒
-                                            </div>
-                                        </div>
-                                    )
-                                }
-
-                                if (dayObj.placeholder) {
-                                    return (
-                                        <div
-                                            key={`ph-${i}`}
-                                            className="h-12 bg-zinc-800/40 rounded invisible"
-                                        />
-                                    )
-                                }
-
-                                const streak = dayObj.streak
-                                const isLocked = isFuturePuzzleId(streak.puzzleId)
-
-                                let bg =
-                                    "bg-zinc-600 shadow-inner shadow-zinc-200/50"
-
-                                if (streak.isSolved) {
-                                    bg =
-                                        "bg-green-700 shadow-inner shadow-green-200/50"
-                                } else if (streak.hasProgress && !streak.isSolved) {
-                                    bg =
-                                        "bg-yellow-600 shadow-inner shadow-yellow-200/50"
-                                }
-
-                                const label =
-                                    new Date(`${streak.puzzleId.slice(0, 4)}/${streak.puzzleId.slice(4, 6)}/${streak.puzzleId.slice(6, 8)}`).toLocaleDateString("en-US", {
-                                        year: "numeric",
-                                        month: 'short',
-                                        day: "numeric",
-                                    }).replace(',', '')
-
-                                if (isLocked) {
-                                    return (
-                                        <div
-                                            key={streak.puzzleId}
-                                            className="relative h-13 w-13 flex flex-col items-center justify-center rounded-xl bg-zinc-800/60 text-zinc-300 border border-white/20 pointer-events-none select-none"
-                                        >
-                                            <div className="text-[12px] font-semibold mt-1 text-center opacity-60">
-                                                {label}
-                                            </div>
-                                            <div className="absolute text-xl">
-                                                🔒
-                                            </div>
-                                        </div>
-                                    )
-                                }
-
-                                return (
-                                    <div
-                                        key={
-                                            streak.puzzleId
-                                        }
-                                        className={`h-13 w-13 flex items-center justify-center text-[12px] text-center font-semibold rounded-xl cursor-pointer select-none ${bg} hover:scale-110 hover:brightness-110 transition-all`}
-                                        onClick={() => {handleTileClick(streak); router.push(`?crossword=${streak.puzzleId}`)}}
-                                    >
-                                        {label}
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    </div>
-                )
-            })}
+                    )
+                })}
+            </div>
         </div>
     )
 })
