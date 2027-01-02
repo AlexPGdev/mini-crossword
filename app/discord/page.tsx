@@ -87,8 +87,6 @@ function DiscordActivity() {
             try {
                 const clientId = process.env['NEXT_PUBLIC_DISCORD_CLIENT_ID'];
 
-                console.log('AWA NEXT_PUBLIC_DISCORD_CLIENT_ID:', clientId);
-
                 if (!clientId) {
                     throw new Error("Missing Discord Client ID");
                 }
@@ -98,8 +96,6 @@ function DiscordActivity() {
                 });
 
                 await discordSdk.ready();
-
-                console.log("Debug 1")
 
                 const { code } = await discordSdk.commands.authorize({
                     client_id: clientId,
@@ -122,8 +118,6 @@ function DiscordActivity() {
                     throw new Error("Discord token exchange failed");
                 }
 
-                console.log("Debug 2")
-
                 const { access_token } = await tokenResponse.json();
 
                 const auth = await discordSdk.commands.authenticate({
@@ -133,8 +127,6 @@ function DiscordActivity() {
                 if (!auth) {
                     throw new Error("Discord authentication failed");
                 }
-
-                console.log("Debug 3")
 
                 setDiscordUser(auth.user);
                 setDiscordAccessToken(access_token);
@@ -146,7 +138,7 @@ function DiscordActivity() {
                     },
                     body: JSON.stringify({
                         discordUserId: auth.user.id,
-                        content: "🧩 I just started today's Mini Crossword!",
+                        content: `${auth.user.global_name || auth.user.username} opened the Mini Crossword app`,
                     }),
                 });
 
@@ -170,8 +162,6 @@ function DiscordActivity() {
                         sessionData.error || "Could not create session"
                     );
                 }
-
-                console.log("Debug 4")
 
                 console.log("Session data:", sessionData);
 

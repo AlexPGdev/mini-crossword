@@ -11,8 +11,6 @@ function generateToken() {
 
 export async function GET(request: Request) {
 
-    console.log("GET /api/user called. Request headers:", request.headers);
-
     const authorization = request.headers.get("authorization");
 
     const user = await getAuthenticatedUser(request);
@@ -24,8 +22,6 @@ export async function GET(request: Request) {
             { status: 401 }
         );
     }
-
-    console.log("GET /api/user called. Authenticated user:", user);
 
     if (user) {
         const { token, ...safeUser } = user;

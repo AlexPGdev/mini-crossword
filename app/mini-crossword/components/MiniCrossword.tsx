@@ -1365,7 +1365,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
 
                 <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
-                <div className="flex flex-col border-1 border-zinc-800 w-full max-w-full min-w-0 rounded-2xl justify-between px-3 py-3 sm:px-5 sm:py-4 gap-y-4 sm:gap-y-5 overflow-x-hidden" style={{ scrollbarWidth: "none" }}>
+                <div className="flex flex-col border-1 border-zinc-800 w-full max-w-full min-w-0 rounded-2xl justify-between px-3 py-3 sm:px-3 sm:py-4 gap-y-4 sm:gap-y-5 overflow-x-hidden" style={{ scrollbarWidth: "none" }}>
                     <AnimatePresence mode="wait">
                         {showFinishedBanner && (
                             <motion.div
@@ -1398,7 +1398,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                         <button type="button" className="flex bg-zinc-600/30 cursor-pointer hover:bg-zinc-600 active:bg-zinc-500 rounded-full shadow-inner shadow-zinc-200/30 transition-all shrink-0 sm:ml-auto" onClick={() => setSettingsOpen(true)}><span className="p-1.5 px-2 sm:p-2 sm:px-4 text-sm sm:text-base">Settings</span></button>
                     </div>
 
-                    <div className="flex flex-col xl:flex-row w-full gap-8 xl:gap-10 xl:items-start min-w-0">
+                    <div className="flex flex-row xl:flex-row w-full gap-8 xl:gap-10 xl:items-start min-w-0">
                         <div className="flex flex-col items-stretch text-center gap-4 w-full min-w-0 xl:shrink-0 xl:w-auto xl:max-w-full">
                             <div
                                 className="w-full max-w-[min(100%,22rem)] sm:max-w-sm md:max-w-md overflow-hidden lg:max-w-lg xl:max-w-xl 2xl:max-w-2xl  mx-auto xl:mx-0 rounded-2xl"
@@ -1425,7 +1425,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                                                 return (
                                                     <div
                                                         key={index}
-                                                        className={`min-h-20 min-w-20 relative
+                                                        className={`min-h-20 min-w-20 sm:min-h-12 aspect-square sm:min-w-12 relative
                                                     ${!isLastRow ? "border-b border-black" : ""} 
                                                     ${!isLastCol ? "border-r border-black" : ""} 
                                                     items-center justify-center
@@ -1470,7 +1470,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
 
                                                         {/* Clue number */}
                                                         {clueNumbers.has(`${row}-${col}`) && (
-                                                            <div className="absolute top-0 left-0 text-md text-white sm:p-2 leading-none z-10">
+                                                            <div className="absolute sm:text-xs top-0 left-0 text-md text-white sm:p-2 leading-none z-10">
                                                                 {clueNumbers.get(`${row}-${col}`)}
                                                             </div>
                                                         )}
@@ -1703,9 +1703,9 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                         </div>
 
                         <div className="flex flex-col gap-y-5 w-full">
-                            <div className="flex gap-5 sm:gap-x-8 lg:gap-x-5 border-b-1 border-zinc-800 pb-4 sm:pb-5 select-none text-left min-w-0">
+                            <div className="flex gap-5 sm:gap-x-4 lg:gap-x-5 border-b-1 border-zinc-800 pb-4 sm:pb-5 select-none text-left min-w-0">
                                 <div className="flex flex-col min-w-0">
-                                    <p className="text-sm uppercase font-bold text-zinc-300 gap shrink-0 mb-1">Across</p>
+                                    <p className="text-sm sm:text-xs uppercase font-bold text-zinc-300 gap shrink-0 mb-1">Across</p>
                                     {(currentCrossword && currentCrossword.clues.across && currentCrossword.clues.across.length > 0) ? (
                                         currentCrossword.clues.across.map((item, index) => {
                                             const clueKey = `${item.row}-${item.col}-${item.number}`;
@@ -1799,7 +1799,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                                     transition={{ duration: 0.25, ease: "easeInOut" }}
                                     className="flex flex-col min-w-0"
                                 >
-                                    <p className="text-sm uppercase font-bold text-zinc-300 shrink-0 mb-1">Down</p>
+                                    <p className="text-sm sm:text-xs uppercase font-bold text-zinc-300 shrink-0 mb-1">Down</p>
                                     {(currentCrossword && currentCrossword.clues.down && currentCrossword.clues.down.length > 0) ? (
                                         currentCrossword.clues.down.map((item, index) => {
                                             const clueKey = `${item.row}-${item.col}-${item.number}`;
@@ -1888,7 +1888,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                                 <p className="text-sm uppercase font-bold text-zinc-300">Assist</p>
                                 <div className="flex select-none text-left min-w-0">
                                     <div className="flex flex-col gap-2 w-fit">
-                                        <div className="flex justify-between">
+                                        <div className="flex sm:gap-2 justify-between">
                                             <div className="flex items-center gap-2 mr-4">
                                                 <kbd className={`border border-zinc-600 ${keyHeld.ctrl === true ? "bg-zinc-600/40 scale-95" : "" } text-[1em] font-semibold rounded-[3px] my-[2px] mx-[3px] py-[1px] px-[10px] transition-all`} style={{ boxShadow: "1px 0 1px 0 #292929, 0 2px 0 2px #101010, 0 2px 0 3px #444" }}>CTRL</kbd>
                                                 <span className="text-zinc-300">+</span>
@@ -1898,7 +1898,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                                             <div className="flex items-center gap-4 w-72">
                                                 <span>{"->"}</span>
                                                 <button type="button" className="relative overflow-hidden flex bg-zinc-600/30 cursor-pointer hover:bg-zinc-600 active:bg-zinc-500 rounded-full shadow-inner shadow-zinc-200/30 transition-all shrink-0" onClick={() => checkGrid()}>
-                                                    <span className="p-1.5 px-2 sm:p-2 sm:px-4 text-sm sm:text-sm relative z-10">Check Grid</span>
+                                                    <span className="lg:p-2 lg:px-4 md:p-1.5 md:px-2 text-sm relative z-10">Check Grid</span>
                                                     <AnimatePresence>
                                                         {(keyHeld.ctrl && keyHeld.c) && (
                                                             <motion.div
@@ -1925,7 +1925,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                                             <div className="flex items-center gap-4 w-72">
                                                 <span>{"->"}</span>
                                                 <button type="button" className="relative overflow-hidden flex bg-zinc-600/30 cursor-pointer hover:bg-zinc-600 active:bg-zinc-500 rounded-full shadow-inner shadow-zinc-200/30 transition-all shrink-0" onClick={() => revealLetter()}>
-                                                    <span className="p-1.5 px-2 sm:p-2 sm:px-4 text-sm sm:text-sm relative z-10">Reveal Letter</span>
+                                                    <span className="lg:p-2 lg:px-4 md:p-1.5 md:px-2 text-sm relative z-10">Reveal Letter</span>
                                                     <AnimatePresence>
                                                         {(keyHeld.ctrl && keyHeld.l) && (
                                                             <motion.div
@@ -1953,7 +1953,7 @@ export function MiniCrossword({ onHomeClick, allPuzzleIds, discord }: MiniCrossw
                                             <div className="flex items-center gap-4 w-72">
                                                 <span>{"->"}</span>
                                                 <button type="button" className="relative overflow-hidden flex bg-zinc-600/30 cursor-pointer hover:bg-zinc-600 active:bg-zinc-500 rounded-full shadow-inner shadow-zinc-200/30 transition-all shrink-0" onClick={() => removeIncorrectLetters()}>
-                                                    <span className="p-1.5 px-2 sm:p-2 sm:px-4 text-xs sm:text-sm">Clear all incorrect letters</span>
+                                                    <span className="lg:p-2 lg:px-4 md:p-1.5 md:px-2 text-sm relative z-10">Clear all incorrect letters</span>
                                                     <AnimatePresence>
                                                         {(keyHeld.ctrl && keyHeld.backspace) && (
                                                             <motion.div

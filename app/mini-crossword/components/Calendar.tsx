@@ -129,7 +129,7 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord 
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-3 gap-4 w-full select-none transition-all">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 w-full select-none transition-all">
                 {!months || months.length === 0 && (
                     <>
                         {Array.from({ length: 6 }).map((_, idx) => (
@@ -148,27 +148,27 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord 
                     return (
                         <div
                             key={idx}
-                            className="border-1 border-zinc-800 flex flex-col rounded-2xl"
+                            className="border-1 border-zinc-800 flex min-w-0 flex-col rounded-2xl"
                         >
                             <div className=" rounded-tl-2xl rounded-tr-2xl py-2">
-                                <div className="flex justify-between items-center px-5 py-2">
-                                    <h3 className="text-center text-xl font-bold text-white" style={{ fontFamily: "Instrument Serif, Georgia, serif", fontWeight: 400, fontSize: "25px", lineHeight: 1, letterSpacing: "-.01em" }}>
+                                <div className="flex justify-between items-center gap-2 px-3 py-2 sm:px-4 lg:px-5">
+                                    <h3 className="text-center text-lg sm:text-xl font-bold text-white" style={{ fontFamily: "Instrument Serif, Georgia, serif", fontWeight: 400, lineHeight: 1, letterSpacing: "-.01em" }}>
                                         {firstDate.toLocaleString("en-US", {
                                             month: "long",
                                         })}{" "}
                                         {month.year}
                                     </h3>
 
-                                    <h2 className="text-sm text-zinc-500">
+                                    <h2 className="text-right text-[10px] sm:text-xs text-zinc-500">
                                         {solvedCount} out of {monthStreaks.length} solved
                                     </h2>
                                 </div>
 
-                                <div className="grid grid-cols-7 gap-2 px-4 text-zinc-500 mt-2">
+                                <div className="grid grid-cols-7 gap-1 px-2 sm:gap-2 sm:px-3 lg:px-4 text-zinc-500 mt-2">
                                     {weekDays.map((d, index) => (
                                         <div
                                             key={index}
-                                            className="text-center text-sm"
+                                            className="text-center text-xs sm:text-sm"
                                         >
                                             {d}
                                         </div>
@@ -177,7 +177,7 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord 
                             </div>
 
                             {/* GRID */}
-                            <div className="grid grid-cols-7 gap-2 px-4 pb-4 justify-items-center">
+                            <div className="grid grid-cols-7 gap-1 px-2 pb-3 sm:gap-2 sm:px-3 sm:pb-4 lg:px-4">
 
                                 {/* Days */}
                                 {month.days.map((dayObj: any, i: number) => {
@@ -212,7 +212,7 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord 
                                         return (
                                             <div
                                                 key={`ph-${i}`}
-                                                className="h-11 w-11 bg-zinc-800/40 rounded invisible"
+                                                className="aspect-square w-full bg-zinc-800/40 rounded invisible"
                                             />
                                         )
                                     }
@@ -247,10 +247,10 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord 
                                         return (
                                             <div
                                                 key={streak.puzzleId}
-                                                className="relative h-11 w-11 flex flex-col items-center justify-center rounded-lg bg-zinc-800/60 text-zinc-300 pointer-events-none select-none"
+                                                className="relative aspect-square w-full flex flex-col items-center justify-center rounded-lg bg-zinc-800/60 text-zinc-300 pointer-events-none select-none"
                                                 style={{ boxShadow: "inset 0 0 0 1px rgba(237, 234, 224, .06)" }}
                                             >
-                                                <div className={`text-[14px] ${textColor} font-semibold mt-1 text-center opacity-60`}>
+                                                <div className={`text-xs sm:text-sm ${textColor} font-semibold mt-1 text-center opacity-60`}>
                                                     {label}
                                                 </div>
                                                 <div className="absolute right-0.5 bottom-0.5 text-xs opacity-60">
@@ -265,7 +265,7 @@ export const Calendar = memo(function Calendar ({ onTileClick, streaks, discord 
                                             key={
                                                 streak.puzzleId
                                             }
-                                            className={`h-11 w-11 flex items-center justify-center text-[14px] ${textColor} text-center font-semibold rounded-lg cursor-pointer select-none ${bg} hover:scale-110 hover:brightness-110 transition-all`}
+                                            className={`aspect-square w-full min-w-0 flex items-center justify-center text-xs sm:text-sm ${textColor} text-center font-semibold rounded-lg cursor-pointer select-none ${bg} hover:scale-105 hover:brightness-110 transition-all`}
                                             style={{ boxShadow: "inset 0 0 0 1px rgba(237, 234, 224, .06)" }}
                                             onClick={() => {handleTileClick(streak); router.push(discord ? `/discord?crossword=${streak.puzzleId}` : `?crossword=${streak.puzzleId}`)}}
                                         >
